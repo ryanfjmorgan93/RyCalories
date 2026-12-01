@@ -209,7 +209,7 @@ export function HomeScreen() {
         ) : (
           calendar && (
             <div className={game && started(game) ? 'mt-4' : 'mt-8'}>
-              <WeekStrip week={calendar.grid[calendar.grid.length - 1]} today={todayKey} thisWeek={calendar.thisWeek} target={calendar.weeklyTarget} streak={calendar.streak} />
+              <WeekStrip week={calendar.grid[calendar.grid.length - 1]} today={todayKey} thisWeek={calendar.thisWeek} target={calendar.weeklyTarget} streak={calendar.streak} titled={!(game && started(game))} />
             </div>
           )
         )}

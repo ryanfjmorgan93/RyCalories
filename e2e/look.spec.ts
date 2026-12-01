@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { accentFromHue, BRASS, PRESETS, WHITE, WHITE_HUE } from '../src/domain/accent';
 import { quoteOfTheDay, welcomeLine } from '../src/domain/dailyQuote';
-import { fresh } from './fresh';
+import { clickIfPresent, fresh } from './fresh';
 
 /**
  * Look A in the built app: the robot renders are bundled and drawn, and the colour wheel in
@@ -41,7 +41,8 @@ test('the most rested routine leads Home with its lead lift as a robot render', 
   const hero = page.locator('[data-testid^="routine-card-"]').first().getByTestId('exercise-hero');
   await expect(hero).toHaveAttribute('data-render', 'robot');
   const img = hero.locator('img');
-  await expect(img).toHaveAttribute('src', /^\/robots\/[a-z0-9-]+\.webp$/);
+  // The cut-out, standing in the silver studio.
+  await expect(img).toHaveAttribute('src', /^\/robots-studio\/[a-z0-9-]+\.webp$/);
   // Served by the build and decoded, not just named.
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
 });
@@ -132,3 +133,17 @@ test('every tab has its icon, and the coach mark is the seal until the robot is 
   await expect(page.getByTestId('coach-fab').locator('svg')).toHaveAttribute('data-mark', 'seal');
 });
 
+
+test('the lift in play stands in the silver studio, its plan in chips under it', async ({ page }) => {
+  await fresh(page);
+  await page.getByTestId('start-Lower (Squat)').click();
+  await clickIfPresent(page.getByRole('button', { name: 'Start anyway' }));
+  const card = page.getByTestId('exercise-card-Barbell Back Squat');
+  const img = card.getByTestId('exercise-hero').locator('img');
+  await expect(img).toHaveAttribute('src', /^\/robots-studio\/[a-z0-9-]+\.webp$/);
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  // A chip for each part of the plan, the count done last; read out, it is still the one line.
+  const meta = card.getByTestId('card-meta');
+  await expect(meta.locator(':scope > span > span:not(.sr-only)')).toHaveText(['4 sets of 6–8', 'calibrating', '0 of 4']);
+  await expect(meta).toHaveText('4 sets of 6–8 · calibrating · 0 of 4');
+});

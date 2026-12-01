@@ -75,12 +75,25 @@ export function StreakDots({ thisWeek, target, streak, className = '' }: { thisW
  * StreakDots says them, over Monday to Sunday, each day a ring filled in brass when a session was
  * finished on it, today's ring in cream, the days still to come dimmer.
  */
-export function WeekStrip({ week, today, thisWeek, target, streak }: { week: CalendarDay[]; today: string; thisWeek: number; target: number; streak: number }) {
+export function WeekStrip({ week, today, thisWeek, target, streak, titled = true }: { week: CalendarDay[]; today: string; thisWeek: number; target: number; streak: number; titled?: boolean }) {
   return (
-    <div className="rounded-card bg-surface px-5 pb-5 pt-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" data-testid="week-strip">
-      <div className="label" data-testid="streak-line">
-        This week {thisWeek} of {target}
-        {streak > 0 && ` · ${streak}-week streak`}
+    // The week on a ridged plate lit in the accent from one corner (the hybrid, December 2026), the
+    // count large; the dot between count and streak stays for a screen reader.
+    <div className="relative isolate overflow-hidden rounded-card bg-surface px-5 pb-5 pt-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" data-testid="week-strip">
+      <div aria-hidden="true" className="lit-plate absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="lit-plate-shade absolute inset-0 -z-10" />
+      <div data-testid="streak-line">
+        {/* Under a This week tab its name is already said; a screen reader still hears it. */}
+        <span className={titled ? 'cap block' : 'sr-only'}>This week</span>{' '}
+        <span className={`fig block text-[2.5rem] ${titled ? 'mt-3' : ''}`}>
+          {thisWeek} of {target}
+        </span>
+        {streak > 0 && (
+          <>
+            <span className="sr-only"> · </span>
+            <span className="label mt-1.5 block text-fg/80">{streak}-week streak</span>
+          </>
+        )}
       </div>
       <div className="mt-5 grid grid-cols-7">
         {week.map((d, i) => (

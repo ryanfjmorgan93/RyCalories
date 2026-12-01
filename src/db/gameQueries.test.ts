@@ -100,25 +100,28 @@ describe('sessionGame: what one session did', () => {
     for (const day of [3, 5]) await trained(RDL, day, [[100, 8]]);
     const fourth = await trained(RDL, 7, [[120, 8]]);
     // The first set ever passed 60, 80 and 100 kg at once.
-    expect(await sessionGame(first)).toEqual({ badges: ['100 kg Romanian Deadlift (Barbell)'], total: { from: 0, to: 0 } });
+    expect(await sessionGame(first)).toEqual({
+      badges: [{ name: '100 kg Romanian Deadlift (Barbell)', chip: '100 kg', title: 'Romanian Deadlift (Barbell)', next: '120 kg' }],
+      total: { from: 0, to: 0 },
+    });
     // 120 × 8 is 20% over 100 × 8: Level 5, four levels above 1, and the 120 kg mark.
-    expect(await sessionGame(fourth)).toEqual({ badges: ['120 kg Romanian Deadlift (Barbell)'], total: { from: 0, to: 4 } });
+    expect(await sessionGame(fourth)).toEqual({ badges: [expect.objectContaining({ name: '120 kg Romanian Deadlift (Barbell)', chip: '120 kg' })], total: { from: 0, to: 4 } });
     // A later, heavier session is not the fourth's history.
     await trained(RDL, 9, [[140, 8]]);
-    expect(await sessionGame(fourth)).toEqual({ badges: ['120 kg Romanian Deadlift (Barbell)'], total: { from: 0, to: 4 } });
+    expect(await sessionGame(fourth)).toEqual({ badges: [expect.objectContaining({ name: '120 kg Romanian Deadlift (Barbell)', chip: '120 kg' })], total: { from: 0, to: 4 } });
     expect(await sessionGame('no-such-session')).toBeNull();
   });
 
   it('reads a session that is not finished yet with its own sets', async () => {
     for (const day of [1, 3, 5]) await trained(RDL, day, [[100, 8]]);
     const live = await trained(RDL, 7, [[120, 8]], { open: true });
-    expect(await sessionGame(live)).toEqual({ badges: ['120 kg Romanian Deadlift (Barbell)'], total: { from: 0, to: 4 } });
+    expect(await sessionGame(live)).toEqual({ badges: [expect.objectContaining({ name: '120 kg Romanian Deadlift (Barbell)', chip: '120 kg' })], total: { from: 0, to: 4 } });
   });
 
   it('counts the tenth session', async () => {
     let last = '';
     for (let day = 1; day <= 10; day++) last = await trained(SEED_EXERCISE_IDS['Lateral Raise'], day, [[8, 12]]);
-    expect((await sessionGame(last))!.badges).toEqual(['10 sessions']);
+    expect((await sessionGame(last))!.badges.map((b) => b.name)).toEqual(['10 sessions']);
   });
 
   it('sizes a bodyweight lift with the weigh-in on or before its day, whatever the scale says later', async () => {

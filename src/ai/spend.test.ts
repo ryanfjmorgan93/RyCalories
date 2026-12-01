@@ -188,13 +188,15 @@ describe('the cap', () => {
   });
 
   it('says the pause once a month', () => {
+    // A fixed month, not the real clock's: on a real 1 December the "new month" below was this one.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 15));
     setCap(1);
     expect(takeOverCapNotice()).toBe(false); // still under
     recordUsage(SONNET, { input_tokens: 1_000_000, output_tokens: 0 });
     expect(takeOverCapNotice()).toBe(true);
     expect(takeOverCapNotice()).toBe(false);
 
-    vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 1));
     expect(canSpend()).toBe(true); // a new month
     recordUsage(SONNET, { input_tokens: 1_000_000, output_tokens: 0 });

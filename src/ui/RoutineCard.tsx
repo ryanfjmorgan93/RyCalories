@@ -62,11 +62,11 @@ export function RoutineCard({
   return (
     <Card framed={hero} data-testid={`routine-card-${routine.name}`} className={hero ? 'overflow-hidden' : ''}>
       {hero ? (
-        // The most rested routine leads Home as an object: its lead lift's robot render under the arena's
-        // lights (or the glow), nothing written over it, then the name in the serif, how rested it is, and
-        // Start as the full-width cream pill.
+        // The most rested routine leads Home as an object: its lead lift's robot render in the silver
+        // studio, set into the card (or the glow), nothing written over it, then the name in the serif,
+        // how rested it is, and Start as the full-width cream pill.
         <>
-          <ExerciseHero demo={demo} arena className={robotSrc(demo) ? 'h-72' : 'h-16'} />
+          <ExerciseHero demo={demo} studio className={robotSrc(demo) ? 'm-1.5 h-56 rounded-[1.125rem]' : 'h-16'} />
           <div className="px-5 pb-5 pt-4">
             <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid={`routine-toggle-${routine.name}`} className="block w-full text-left">
               <div className="serif break-words text-[2.375rem]">{routine.name}</div>

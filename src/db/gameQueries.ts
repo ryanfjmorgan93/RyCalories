@@ -6,7 +6,7 @@
  * Nothing is stored: all of it follows the sets, sessions and weigh-ins as they are.
  */
 import { db } from './db';
-import { ladders, newBadges, type FoodDays, type Ladder } from '@/domain/badges';
+import { ladders, newBadges, type FoodDays, type Ladder, type NewBadge } from '@/domain/badges';
 import { isoToDateKey } from '@/domain/dates';
 import { levelFor, totalLevel, type Level } from '@/domain/level';
 import { countsForRecords, countsForVolume, sessionCountsForRecords } from '@/domain/sets';
@@ -142,7 +142,7 @@ export async function loadGame(): Promise<Game> {
  * before its day) serves both sides, so a past session reads as it stood and a change of
  * bodyweight alone adds nothing. Null for a session that is not there.
  */
-export async function sessionGame(sessionId: string): Promise<{ badges: string[]; total: { from: number; to: number } } | null> {
+export async function sessionGame(sessionId: string): Promise<{ badges: NewBadge[]; total: { from: number; to: number } } | null> {
   const t = await readTables();
   const session = t.sessions.find((s) => s.id === sessionId);
   if (!session) return null;

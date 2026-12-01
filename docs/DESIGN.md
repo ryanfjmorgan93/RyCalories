@@ -34,8 +34,9 @@ register of their gym (Third Space) laid over this system and said "build it all
 - **The tab bar is a floating glass island** with uppercase 9px labels; the coach disc sits beside
   it in the same row. Home, Food and Progress open straight on the stage with no top bar (a strip
   of the stage colour covers the status bar).
-- **The arena**: Home's lead routine and the open exercise in a session stand under a ring of
-  ceiling lights (`ExerciseHero arena`), whole on the floor. The boss's arena is lit and toned red
+- **The arena**: the boss stands under a ring of ceiling lights (`ExerciseHero arena`), whole on
+  the floor. (Home's lead routine and the open exercise did too, until the hybrid's silver studio,
+  §3a.) The boss's arena is lit and toned red
   (`.boss-stage`, `--c-boss` `#c9533f`, the boss's colour only).
 - **Home** opens on the total level in a small hexagon, the welcome and the date, the quote, then
   This week (a Monday-to-Sunday strip of rings, brass for a day trained) or Badges.
@@ -137,6 +138,31 @@ must render when this stylesheet is what failed.
   and its name, which is the designed fallback, not a gap.
 - **Technique frames** (the line diagrams and the catalogue photographs) stay behind the "How to"
   tap and in the library, unchanged.
+
+## 3a. The hybrid (December 2026)
+
+After a round of concepts on the owner's Arcone reference (a fuel app: product shots in a light
+studio, dark glass below, a chrome achievement badge) the owner picked a hybrid with this look and
+said "build it". Iron keeps its stage, cream, accent, serif, island and set table; it takes three
+objects:
+
+- **The silver studio** (`ExerciseHero studio`, `.studio` and `.studio-floor` in `src/index.css`,
+  `--studio-hi/mid/lo`): a render cut out of its black (`public/robots-studio/`, same names and
+  canvas as `public/robots/`, made by hand with `scripts/robot-studio.mjs`; `robotRenders.test.ts`
+  checks there is one for every render, with a clear backdrop) stands in warm silver light with a
+  soft shadow on the floor, set into its framed card 6px in, like a plate in a tray. Used by Home's
+  lead routine, the open card in a session (its two icons go dark on the silver) and the top of the
+  summary. Nothing is written over it. The boss keeps its red room on black; thumbs stay on black.
+- **The lit plate**: Home's week (`WeekStrip`) on ridges of warm metal with the accent's light
+  falling from the top right (`.lit-plate`, `.lit-plate-shade`), the count large, the day dots at
+  its shaded foot. Under the This week tab its own title is left to a screen reader.
+- **The badge moment**: a badge a session earns opens the summary's run of moments
+  (`BadgeMoment`, `.badge-beam`): a beam of the accent's light, the ladder in caps, the badge's
+  name in the serif and the next mark quieter, and a chrome hexagon (`ChromeBadge`) with the mark
+  raised on enamel mixed from the accent. Further badges sit under it, small.
+
+The open card's plan line is chips under the picture (`card-meta`), the count done last in the
+accent; the dots between them stay for a screen reader.
 
 ## 4. Components
 

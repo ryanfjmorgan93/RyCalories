@@ -653,22 +653,31 @@ export function ExerciseCard({
     <div ref={ref} className="pt-3" data-current={isCurrent ? 'true' : undefined}>
       <Card framed className={`overflow-hidden ${isCurrent ? 'border-accent shadow-[0_0_0_1px_var(--c-accent)]' : ''}`} data-testid={testId} data-current={isCurrent ? 'true' : undefined}>
         {/* The lift in play as an object: its render with nothing written over it, then its name. */}
-        <ExerciseHero demo={exercise.demo} arena className={robotSrc(exercise.demo) ? 'h-56' : 'h-12'}>
+        <ExerciseHero demo={exercise.demo} studio className={robotSrc(exercise.demo) ? 'm-1.5 h-52 rounded-[1.125rem]' : 'h-12'}>
           <div className="absolute right-1 top-1 flex">
-            <IconButton label="Collapse" aria-expanded="true" className="text-fg" onClick={withToggleFocus(() => (reopened ? setReopened(false) : onToggleGroupExpand()))}>
+            <IconButton label="Collapse" aria-expanded="true" className={robotSrc(exercise.demo) ? 'text-bg' : 'text-fg'} onClick={withToggleFocus(() => (reopened ? setReopened(false) : onToggleGroupExpand()))}>
               <ChevronIcon expanded />
             </IconButton>
-            <IconButton label="More" className="text-fg" onClick={openMenu}>
+            <IconButton label="More" className={robotSrc(exercise.demo) ? 'text-bg' : 'text-fg'} onClick={openMenu}>
               <MoreIcon />
             </IconButton>
           </div>
         </ExerciseHero>
-        <button type="button" className="block w-full px-4 pb-1 pt-3 text-left" onClick={() => nav(`/exercises/${exercise.id}`)}>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <button type="button" className="block w-full px-4 pb-1 pt-2.5 text-left" onClick={() => nav(`/exercises/${exercise.id}`)}>
+          {/* The plan as chips under the picture, the count done last, in brass. The dots between them
+              stay for a screen reader (and the card's text reads as the one line it always was). */}
+          <div className="num flex flex-wrap gap-1.5" data-testid="card-meta">
+            {subtitle.split(' · ').map((part, i, all) => (
+              <span key={i} className="contents">
+                {i > 0 && <span className="sr-only"> · </span>}
+                <span className={`inline-flex h-8 items-center rounded-full px-3 text-[13px] ${i === all.length - 1 ? 'bg-accent/15 text-accent' : 'text-fg/85 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_16%,transparent)]'}`}>{part}</span>
+              </span>
+            ))}
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 className="serif text-[2rem]">{exercise.name}</h2>
             {chips}
           </div>
-          <div className="num mt-1 text-sm text-muted">{subtitle}</div>
           <LevelLine exercise={exercise} sessionId={session.id} workingWeight={workingWeight} />
           <StrengthLine exercise={exercise} settings={settings} />
         </button>

@@ -62,6 +62,11 @@ export function robotSrc(demo: string | undefined): string | undefined {
   return isCatalogueDemo(demo) ? `/robots/cat/${catalogueSlugOf(demo)}.webp` : `/robots/${demo}.webp`;
 }
 
+/** The same render cut out of its black backdrop, for the silver studio (scripts/robot-studio.mjs). */
+export function robotStudioSrc(demo: string | undefined): string | undefined {
+  return robotSrc(demo)?.replace(/^\/robots\//, '/robots-studio/');
+}
+
 /** Of several picture keys (a routine's exercises, in order), the first that has a robot render; else the first key. */
 export function heroDemo(demos: readonly string[]): string | undefined {
   return demos.find((d) => robotSrc(d) !== undefined) ?? demos[0];

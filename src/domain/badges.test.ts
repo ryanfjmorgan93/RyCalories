@@ -83,13 +83,16 @@ describe('the badges a session added', () => {
     const before = ladders(facts({ sessions: 9, liftedKg: 9_000, totalLevel: 4, lifts: [{ id: 'sq', name: 'Squat', kg: 50 }] }));
     const after = ladders(facts({ sessions: 10, liftedKg: 9_900, totalLevel: 5, lifts: [{ id: 'sq', name: 'Squat', kg: 100 }] }));
     // The squat passed 60, 80 and 100 in one set: it is said once, as 100.
-    expect(newBadges(before, after)).toEqual(['10 sessions', 'Total level 5', '100 kg Squat']);
+    expect(newBadges(before, after).map((b) => b.name)).toEqual(['10 sessions', 'Total level 5', '100 kg Squat']);
+    // Each with its mark as the ladder writes it, the ladder, and the mark after it.
+    expect(newBadges(before, after)[2]).toEqual({ name: '100 kg Squat', chip: '100 kg', title: 'Squat', next: '120 kg' });
+    expect(newBadges(before, after)[0]).toEqual({ name: '10 sessions', chip: '10', title: 'Sessions', next: '25' });
     expect(newBadges(after, after)).toEqual([]);
   });
 
   it('count a lift that was not there before from nothing', () => {
     const after = ladders(facts({ lifts: [{ id: 'sq', name: 'Squat', kg: 60 }] }));
-    expect(newBadges(ladders(facts()), after)).toEqual(['60 kg Squat']);
+    expect(newBadges(ladders(facts()), after).map((b) => b.name)).toEqual(['60 kg Squat']);
     expect(newBadges(ladders(facts()), ladders(facts({ lifts: [{ id: 'sq', name: 'Squat', kg: 59.5 }] })))).toEqual([]);
   });
 });

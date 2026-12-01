@@ -46,8 +46,13 @@ test('a Level under the exercise: three sessions set the start, the fourth level
     await toSummary(page);
     await expect(page.getByTestId('summary-level-up')).toHaveCount(0);
     // The first set ever passed 60, 80 and 100 kg on a barbell: one badge, the highest. The second session adds none.
-    if (done === 1) await expect(page.getByTestId('summary-badge')).toHaveText(['100 kg Barbell Back Squat']);
-    else await expect(page.getByTestId('summary-badge')).toHaveCount(0);
+    if (done === 1) {
+      await expect(page.getByTestId('summary-badge')).toHaveText(['100 kg Barbell Back Squat']);
+      // Said as the summary's moment: the chrome badge carries the mark, and the next on its ladder is named.
+      const moment = page.getByTestId('badge-moment');
+      await expect(moment.getByTestId('chrome-badge')).toHaveAttribute('data-mark', '100 kg');
+      await expect(moment).toContainText('Next at 120\u00a0kg.');
+    } else await expect(page.getByTestId('summary-badge')).toHaveCount(0);
     await save(page);
   }
 

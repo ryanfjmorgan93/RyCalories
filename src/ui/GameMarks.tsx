@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
 /**
  * The marks the game is drawn with (docs/DESIGN.md §6): a hexagon for a level, a row of blocks for
@@ -53,5 +53,65 @@ export function HexPanel({ mark, title, detail, children, className = '', testId
       </div>
       {children}
     </div>
+  );
+}
+
+/**
+ * A badge as an object (the hybrid, December 2026): a chrome hexagon with the mark raised on its
+ * enamel, the enamel mixed from the accent so it follows the colour wheel. Decorative: the badge's
+ * name is always written beside it.
+ */
+export function ChromeBadge({ mark, className = '' }: { mark: string; className?: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  // "100 kg" is the number with its unit under it; a count stands alone.
+  const [, num = mark, unit] = /^(.*?)(?: (kg|t))?$/.exec(mark) ?? [];
+  const size = num.length <= 2 ? 112 : num.length === 3 ? 92 : 70;
+  const hex = '130,8 242,72 242,208 130,272 18,208 18,72';
+  const inset = (s: number) => `translate(130 140) scale(${s}) translate(-130 -140)`;
+  const text = { fontFamily: 'var(--font-sans)', fill: `url(#${id}c)`, stroke: '#4d4636', filter: `url(#${id}e)` };
+  return (
+    <svg viewBox="0 0 260 300" aria-hidden="true" className={className} data-testid="chrome-badge" data-mark={mark}>
+      <defs>
+        <linearGradient id={`${id}c`} x1="0" y1="0" x2="1" y2="1">
+          {[['0', '#ffffff'], ['.18', '#d9d7d2'], ['.38', '#8a8781'], ['.55', '#f5f3ef'], ['.72', '#a09c95'], ['.88', '#e8e6e1'], ['1', '#76736d']].map(([o, c]) => (
+            <stop key={o} offset={o} stopColor={c} />
+          ))}
+        </linearGradient>
+        <linearGradient id={`${id}d`} x1="1" y1="0" x2="0" y2="1">
+          {[['0', '#5f5b54'], ['.35', '#d0ccc4'], ['.6', '#57534c'], ['1', '#bdb8ae']].map(([o, c]) => (
+            <stop key={o} offset={o} stopColor={c} />
+          ))}
+        </linearGradient>
+        <radialGradient id={`${id}n`} cx=".38" cy=".28" r=".85">
+          <stop offset="0" style={{ stopColor: 'color-mix(in srgb, var(--c-accent) 40%, #fff)' }} />
+          <stop offset=".42" style={{ stopColor: 'var(--c-accent)' }} />
+          <stop offset="1" style={{ stopColor: 'color-mix(in srgb, var(--c-accent) 55%, #000)' }} />
+        </radialGradient>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset=".25" stopColor="#fff" stopOpacity="0" />
+          <stop offset=".42" stopColor="#fff" stopOpacity=".35" />
+          <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <filter id={`${id}e`} x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#2a1d06" floodOpacity=".75" />
+        </filter>
+        <clipPath id={`${id}k`}>
+          <polygon points={hex} />
+        </clipPath>
+      </defs>
+      <ellipse cx="130" cy="288" rx="92" ry="9" fill="#000" opacity=".5" />
+      <polygon points={hex} fill={`url(#${id}c)`} stroke={`url(#${id}c)`} strokeWidth="16" strokeLinejoin="round" />
+      <polygon points={hex} fill={`url(#${id}d)`} transform={inset(0.86)} />
+      <polygon points={hex} fill={`url(#${id}n)`} stroke="#4a3410" strokeOpacity=".6" strokeWidth="3" transform={inset(0.77)} />
+      <rect width="260" height="300" fill={`url(#${id}g)`} clipPath={`url(#${id}k)`} />
+      <text x="130" y={unit ? 168 : 178} textAnchor="middle" fontWeight="700" fontSize={size} letterSpacing="-1" strokeWidth="1.5" style={text}>
+        {num}
+      </text>
+      {unit && (
+        <text x="130" y="214" textAnchor="middle" fontWeight="600" fontSize="30" strokeWidth=".8" style={text}>
+          {unit}
+        </text>
+      )}
+    </svg>
   );
 }

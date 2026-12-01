@@ -15,7 +15,8 @@ import { useSessionDraft } from '@/state/sessionDraft';
 import { useTimer } from '@/state/timer';
 import { Button } from '@/ui/components/Button';
 import { LevelUpPanel } from '@/ui/LevelLine';
-import { Hex } from '@/ui/GameMarks';
+import { ChromeBadge, Hex } from '@/ui/GameMarks';
+import type { NewBadge } from '@/domain/badges';
 import { Card, SectionTitle } from '@/ui/components/Card';
 import { Chip } from '@/ui/components/Chip';
 import { NumberField, TextInput } from '@/ui/components/NumberField';
@@ -23,6 +24,8 @@ import { Confirm } from '@/ui/components/Sheet';
 import { toast } from '@/ui/components/Toast';
 import { TickIcon, TopBar } from '@/ui/components/TopBar';
 import { CoachLine } from '@/ui/CoachLine';
+import { heroDemo, robotSrc } from '@/ui/demoPicture';
+import { ExerciseHero } from '@/ui/ExerciseHero';
 
 interface Choice {
   mode: 'accept' | 'override';
@@ -215,6 +218,10 @@ export function SummaryScreen() {
     );
   }
 
+  // The session's lead lift, when it has a render, stands at the top in the silver studio (the hybrid).
+  const lead = heroDemo(summary.items.flatMap((i) => (i.exercise.demo ? [i.exercise.demo] : [])));
+  const leadDemo = robotSrc(lead) ? lead : undefined;
+
   const save = async () => {
     if (saving || invalid) return;
     setSaving(true);
@@ -271,17 +278,20 @@ export function SummaryScreen() {
       )}
       <TopBar title="Summary" subtitle={summary.session.title} back={`/session/${summary.session.id}`} />
       <div className="px-4">
-        <div className="pt-1">
-          <h1 className="serif break-words text-[2.5rem]">{summary.session.title}</h1>
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="text-sm text-muted">{fmtDate(summary.session.startedAt, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-            {summary.session.deload && (
-              <Chip tone="info" size="sm">
-                Deload
-              </Chip>
-            )}
+        <Card framed={!!leadDemo} className={leadDemo ? 'p-1.5 pb-4' : 'pt-1'}>
+          {leadDemo && <ExerciseHero demo={leadDemo} studio className="h-44 rounded-[1.125rem]" />}
+          <div className={leadDemo ? 'px-3.5 pt-3.5' : ''}>
+            <h1 className="serif break-words text-[2.5rem]">{summary.session.title}</h1>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="text-sm text-muted">{fmtDate(summary.session.startedAt, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+              {summary.session.deload && (
+                <Chip tone="info" size="sm">
+                  Deload
+                </Chip>
+              )}
+            </div>
           </div>
-        </div>
+        </Card>
 
         {/* data-settled marks the end of the count-up, so a screenshot or test can wait for the final figures;
             data-game says the badges have been worked out, so "no new badge" can be told from "not yet". */}
@@ -303,6 +313,8 @@ export function SummaryScreen() {
             </p>
           </section>
         ))}
+
+        {game && game.badges.length > 0 && <BadgeMoment badges={game.badges} />}
 
         <Card
           framed
@@ -356,18 +368,6 @@ export function SummaryScreen() {
             </SectionTitle>
             {levelUps.map(([id, { name, up }]) => (
               <LevelUpPanel key={id} level={up.to} detail={`${name} · Level ${up.from} → Level ${up.to}`} testId="summary-level-up" />
-            ))}
-          </div>
-        )}
-
-        {game && game.badges.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <SectionTitle className="!pb-0">New badges</SectionTitle>
-            {game.badges.map((badge) => (
-              <div key={badge} data-testid="summary-badge" className="level-up flex items-center gap-3 border border-accent/60 px-3.5 py-3">
-                <RecordIcon />
-                <span className="min-w-0 break-words text-lg leading-tight">{badge}</span>
-              </div>
             ))}
           </div>
         )}
@@ -661,3 +661,31 @@ function SuggestionRow({ s, kind, onUse }: { s: Suggestion; kind: SummaryItem['e
 
 
 
+
+/**
+ * The badges a session earned, as the summary's moment (the hybrid, December 2026): a beam of the
+ * accent's light on the first one's chrome hexagon, its name in the serif and the next mark on its
+ * ladder quieter; any others in a row under it.
+ */
+function BadgeMoment({ badges }: { badges: NewBadge[] }) {
+  const [first, ...rest] = badges;
+  if (!first) return null;
+  return (
+    <section className="badge-beam relative isolate -mx-4 mt-6 px-6 pb-6 pt-8 text-center" data-testid="badge-moment">
+      <div className="cap text-accent">{first.title}</div>
+      <p className="serif mt-3 break-words text-[2.25rem]" data-testid="summary-badge">
+        {first.name}
+      </p>
+      {first.next && <p className="serif serif-quiet mt-1 text-[1.375rem]">Next at {first.next.replace(/ (kg|t)$/, '\u00a0$1')}.</p>}
+      <ChromeBadge mark={first.chip} className="mx-auto mt-6 w-52" />
+      {rest.map((b) => (
+        <div key={b.name} className="mt-4 flex items-center gap-3 text-left">
+          <ChromeBadge mark={b.chip} className="w-12 shrink-0" />
+          <span className="min-w-0 break-words text-lg leading-tight" data-testid="summary-badge">
+            {b.name}
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}

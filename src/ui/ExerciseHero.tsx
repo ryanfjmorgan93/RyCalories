@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { robotSrc } from './demoPicture';
+import { robotSrc, robotStudioSrc } from './demoPicture';
 
 /**
  * The picture at the head of an exercise (look A, G2): its robot render on black with the accent
@@ -9,14 +9,19 @@ import { robotSrc } from './demoPicture';
  *
  * The render is bundled (public/robots/), so nothing is fetched. If the file is somehow missing
  * (a restore from another build), the image drops out and the glow remains.
+ *
+ * `studio` (the hybrid, December 2026) stands the render, cut out of its black, in a silver studio
+ * with a soft shadow on the floor: the lift as an object. With no render it is the glow on black.
  */
-export function ExerciseHero({ demo, className = '', children, arena = false }: { demo: string | undefined; className?: string; children?: ReactNode; arena?: boolean }) {
-  const src = robotSrc(demo);
+export function ExerciseHero({ demo, className = '', children, arena = false, studio = false }: { demo: string | undefined; className?: string; children?: ReactNode; arena?: boolean; studio?: boolean }) {
+  const src = studio ? robotStudioSrc(demo) : robotSrc(demo);
   const [failed, setFailed] = useState<string | null>(null);
   const showRender = src !== undefined && failed !== src;
+  const lit = studio && showRender;
   return (
-    <div data-testid="exercise-hero" data-render={showRender ? 'robot' : 'glow'} className={`relative isolate overflow-hidden bg-black ${className}`}>
-      {arena && showRender && <ArenaLights />}
+    <div data-testid="exercise-hero" data-render={showRender ? 'robot' : 'glow'} className={`relative isolate overflow-hidden ${lit ? 'studio' : 'bg-black'} ${className}`}>
+      {arena && !studio && showRender && <ArenaLights />}
+      {lit && <div aria-hidden="true" className="studio-floor" />}
       {showRender && (
         <img
           src={src}
@@ -26,10 +31,16 @@ export function ExerciseHero({ demo, className = '', children, arena = false }: 
           loading="lazy"
           onError={() => setFailed(src)}
           // In the arena the figure stands under the lights, whole, on the floor; elsewhere it fills its frame.
-          className={arena ? 'absolute inset-x-0 bottom-0 -z-10 h-[calc(100%-2.75rem)] w-full object-contain object-bottom' : 'absolute inset-0 -z-10 h-full w-full object-cover object-[50%_40%]'}
+          className={
+            lit
+              ? 'absolute inset-x-0 bottom-[7%] -z-10 h-[86%] w-full object-contain object-bottom'
+              : arena
+                ? 'absolute inset-x-0 bottom-0 -z-10 h-[calc(100%-2.75rem)] w-full object-contain object-bottom'
+                : 'absolute inset-0 -z-10 h-full w-full object-cover object-[50%_40%]'
+          }
         />
       )}
-      <div aria-hidden="true" className="ember-glow absolute inset-0 -z-10" />
+      {!lit && <div aria-hidden="true" className="ember-glow absolute inset-0 -z-10" />}
       {children}
     </div>
   );

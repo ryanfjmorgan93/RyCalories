@@ -106,8 +106,18 @@ export function nearestBadge(all: readonly Ladder[]): NonNullable<Ladder['next']
   return all.reduce<Ladder['next']>((best, l) => (l.next && (!best || l.next.done > best.done) ? l.next : best), null);
 }
 
+/** A badge just reached: its name, its mark as the ladder writes it ("100 kg", "50"), the ladder, and the next mark on it. */
+export interface NewBadge {
+  name: string;
+  chip: string;
+  title: string;
+  next: string | null;
+}
+
 /** What `after` holds that `before` did not: for each ladder that moved, the highest mark it reached. */
-export function newBadges(before: readonly Ladder[], after: readonly Ladder[]): string[] {
+export function newBadges(before: readonly Ladder[], after: readonly Ladder[]): NewBadge[] {
   const had = new Map(before.map((l) => [l.id, l.earned.length]));
-  return after.flatMap((l) => (l.earned.length > (had.get(l.id) ?? 0) ? [l.earned[l.earned.length - 1]!] : []));
+  return after.flatMap((l) =>
+    l.earned.length > (had.get(l.id) ?? 0) ? [{ name: l.earned[l.earned.length - 1]!, chip: l.chips[l.chips.length - 1]!, title: l.title, next: l.next?.chip ?? null }] : [],
+  );
 }
