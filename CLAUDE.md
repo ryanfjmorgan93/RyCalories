@@ -50,6 +50,12 @@ the Ponytail way. **Every screen built or changed gets an unslop pass before it 
 asked, December 2026): a screenshot audited against its `references/signs.md`, fixed in polish mode
 inside the owner's look, and what was found said in the reply.
 
+Loadout (the owner's own skill, master on his PC at `~/.claude/skills/loadout`), added at the
+owner's request in December 2026: `/loadout` reads the job, judges every skill this repo and his
+claude.ai account offer against it, and searches GitHub for gaps. Here it runs in cloud mode: it
+never installs anything, and ends with an `add for Iron: ...` line the owner takes to his PC, which
+security-scans the candidates and pushes the clean ones to this branch.
+
 ## Verification
 
 The owner does not check on device. Correctness has to come from the code and the tests.
