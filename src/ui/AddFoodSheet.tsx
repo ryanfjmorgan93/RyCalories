@@ -265,7 +265,8 @@ export function AddFoodSheet({
   return (
     <>
       <Sheet open onClose={onClose} title="Add food">
-        <div className="grid gap-4" data-testid="add-food-sheet">
+        {/* grid-cols-1: one column the sheet's own width; a bare grid grew to the usual cards' full row. */}
+        <div className="grid grid-cols-1 gap-4" data-testid="add-food-sheet">
           <div className="grid gap-2">
             <div className="flex items-baseline justify-between">
               <span className="label">Log to</span>

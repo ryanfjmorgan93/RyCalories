@@ -359,6 +359,37 @@ test.describe('add food', () => {
     await expect(page.getByTestId('add-food-other-foods').getByText('Recent')).toBeVisible();
   });
 
+  test('the usual cards scroll inside the sheet and never make it wider than the screen', async ({ page }) => {
+    // A Fold's cover screen: two cards side by side are wider than it.
+    await page.setViewportSize({ width: 344, height: 882 });
+    await routeOff(page);
+    await page.goto('/food');
+    const logs = [
+      async () => {
+        await page.getByTestId('add-food-search').fill('egg');
+        await page.getByTestId('result-Eggs, chicken, whole, raw').click();
+        await page.getByTestId('amount-egg-2').click();
+      },
+      async () => {
+        await scanCode(page, CHICKEN_CODE);
+        await page.getByTestId('amount-pack-1').click();
+      },
+    ];
+    for (const log of logs) {
+      await page.getByTestId('add-food-button').click();
+      await page.getByTestId('slot-breakfast').click();
+      await log();
+      await expect(page.getByTestId('add-food-sheet')).toHaveCount(0);
+    }
+    await page.getByTestId('add-food-button').click();
+    await page.getByTestId('slot-breakfast').click();
+    await expect(page.getByTestId(/^usual-card-/)).toHaveCount(2);
+    // The sheet's content stays the screen's width, the search box inside its 20 px margin; the
+    // cards scroll inside it.
+    const search = page.getByTestId('add-food-search');
+    await expect.poll(async () => { const b = await search.boundingBox(); return b ? b.x + b.width : Infinity; }).toBeLessThanOrEqual(344 - 20);
+  });
+
   test('a usual food is a card: half the usual amount in two taps, and Add again takes it back off', async ({ page }) => {
     await routeOff(page);
     await page.goto('/food');

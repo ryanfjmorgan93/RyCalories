@@ -95,3 +95,21 @@ test('the library: a lift trained is under Used lately and opens, and each muscl
   await recent.click();
   await expect(page).toHaveURL(/\/exercises\/[^/]+$/);
 });
+
+test("fits a Fold's cover screen: the rows that scroll sideways stay inside it", async ({ page }) => {
+  await page.setViewportSize({ width: 344, height: 882 });
+  await fresh(page);
+  const rightEdge = async (testId: string) => {
+    const b = await page.getByTestId(testId).boundingBox();
+    return b ? b.x + b.width : Infinity;
+  };
+  await page.goto('/routines');
+  await expect.poll(() => rightEdge('routine-station')).toBeLessThanOrEqual(344);
+  await page.locator('[data-testid^="routine-edit-"]').click();
+  await expect(page.locator('[data-testid^="rx-card-"]').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(344);
+  await page.goto('/exercises');
+  await expect.poll(() => rightEdge('exercise-search')).toBeLessThanOrEqual(344);
+  await expect(page.getByRole('button', { name: 'Chest', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(344);
+});
