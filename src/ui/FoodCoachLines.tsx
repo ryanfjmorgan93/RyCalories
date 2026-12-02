@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { hashFacts } from '@/ai/moments';
 import { dayView } from '@/db/todayQueries';
 import { dayCommentDue, dayMomentFacts } from '@/domain/foodFacts';
-import { freshMoment, useMealMoment } from '@/state/mealMoment';
+import { clearMealMoment, freshMoment, useMealMoment } from '@/state/mealMoment';
 import { CoachLine } from './CoachLine';
 import { useDayMeals, useNow, useSettings } from './hooks';
 
@@ -21,7 +21,7 @@ export function FoodCoachLines({ date, today }: { date: string; today: string })
   const moment = freshMoment(useMealMoment((s) => s.moment));
   const pending = useMealMoment((s) => s.pending);
   if (moment && moment.date === date) {
-    return <CoachLine moment="meal" facts={moment.facts} className="mt-3" testId="coach-line-meal" />;
+    return <CoachLine moment="meal" facts={moment.facts} testId="coach-line-meal" onClose={clearMealMoment} />;
   }
   return pending ? null : <DayLine date={date} today={today} />;
 }
@@ -39,7 +39,11 @@ function useSettled(value: string, ms: number): boolean {
   return settled === value;
 }
 
+/** Day comments closed this session: closed stays closed until the day's food changes. */
+const shut = new Set<string>();
+
 function DayLine({ date, today }: { date: string; today: string }) {
+  const [, rerender] = useState(0);
   const isToday = date === today;
   const settings = useSettings();
   const meals = useDayMeals(date);
@@ -50,6 +54,10 @@ function DayLine({ date, today }: { date: string; today: string }) {
   const due = !!meals && !!view && dayCommentDue({ isToday, now: new Date(now), mealCount: meals.length });
   const facts = due ? dayMomentFacts(meals, { eaten: view.eaten, kcalTarget: view.calories?.kcal ?? null, proteinTarget: view.proteinTarget }) : null;
   const settled = useSettled(facts ? hashFacts(facts) : '', DAY_SETTLE_MS);
-  if (!facts) return null;
-  return <CoachLine moment="day" facts={facts} ask={settled} className="mt-3" testId="coach-line-day" />;
+  if (!facts || shut.has(hashFacts(facts))) return null;
+  const close = () => {
+    shut.add(hashFacts(facts));
+    rerender((n) => n + 1);
+  };
+  return <CoachLine moment="day" facts={facts} ask={settled} testId="coach-line-day" onClose={close} />;
 }

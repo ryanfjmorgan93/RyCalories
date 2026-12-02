@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { addDays, isoToDateKey } from '@/domain/dates';
-import { fmtDayKey, fmtGrams, fmtKcal, fmtNum, fmtTime, plural } from '@/domain/format';
+import { fmtDayKey, fmtKcal, fmtNum, fmtTime, plural } from '@/domain/format';
 import { ESTIMATE_MARK, isEstimate } from '@/domain/claudeFood';
 import { ZERO } from '@/domain/food';
 import { defaultSlot } from '@/domain/mealSlot';
@@ -31,7 +31,7 @@ import {
 } from '@/db/foodRepo';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, Divider, EmptyState, Row } from '@/ui/components/Card';
-import { MacroLine, TargetBar, TargetRing } from '@/ui/components/MacroBar';
+import { MacroLine, MacroRing } from '@/ui/components/MacroBar';
 import { FuelGauge } from '@/ui/FuelGauge';
 import { DietCheckRow } from '@/ui/DietCheckRow';
 import { Confirm, Sheet } from '@/ui/components/Sheet';
@@ -41,7 +41,6 @@ import { AddFoodSheet, CameraGlyph } from '@/ui/AddFoodSheet';
 import { UsualMeals } from '@/ui/UsualMeals';
 import { FoodCoachLines } from '@/ui/FoodCoachLines';
 import { FoodItemSheet } from '@/ui/FoodItemSheet';
-import { HexPanel, Segments } from '@/ui/GameMarks';
 import { FoodWeekStrip } from '@/ui/FoodWeekStrip';
 import { useDayMeals, useRecentMeals, useSettings, useToday } from '@/ui/hooks';
 import { useClaudeFood } from '@/ui/useClaudeFood';
@@ -146,51 +145,64 @@ export function FoodScreen() {
           </IconButton>
         </div>
 
+        {/* The week as a day picker, under the day's name. */}
+        <FoodWeekStrip date={date} today={today} onPick={setDate} />
+
         {/* Keyed by the day. dexie-react-hooks keeps its previous result across a dependency
             change, so without a remount the old day's meals, calories and protein paint under the
             new day's heading until IndexedDB answers — and the Loading branch, which exists to say
-            exactly that, never shows after first mount. The week strip between the two halves is
-            NOT keyed: it reads a window ending on the day, and keeping it mounted lets it move from
-            one window to the next without blanking. The actions sit above the meals, so Add food
-            stays in reach however long the day's list grows; the week sits under them. */}
+            exactly that, never shows after first mount. Organised by job (December 2026): what is
+            left, then logging, then the day's meals, then the rare things. */}
         <DaySummary key={`summary-${date}`} date={date} today={today} />
-        <FoodCoachLines date={date} today={today} />
-        {isToday && <UsualMeals date={date} slot={defaultSlot()} />}
-        <div className="h-4" />
 
-        {/* Add food between the two quickest ways to it: copy a meal (most food is repeat food: two
-            taps, not six) and a photo of the plate. */}
-        <div className="flex items-center gap-2">
-          <IconButton label="Copy a meal" onClick={() => setRepeatOpen(true)} data-testid="repeat-meal" className={ROUND}>
-            <RepeatIcon />
-          </IconButton>
+        {/* Add food never moves: nothing that comes and goes sits above it. Either side, the two
+            quickest ways to it: repeat a meal (most food is repeat food) and a photo of the plate. */}
+        <div className="mt-5 flex items-start gap-2">
+          <Labelled label="Repeat meal">
+            <IconButton label="Repeat a meal" onClick={() => setRepeatOpen(true)} data-testid="repeat-meal" className={ROUND}>
+              <RepeatIcon />
+            </IconButton>
+          </Labelled>
           <Button size="lg" variant="primary" icon={<PlusIcon />} className="flex-1" onClick={() => setAddFood({})} data-testid="add-food-button">
             Add food
           </Button>
-          <IconButton label="Photo of a meal" onClick={() => claude.onPhoto({ date, slot: defaultSlot() })} data-testid="photo-meal" className={ROUND}>
-            <CameraGlyph size={22} />
-          </IconButton>
+          <Labelled label="Photo">
+            <IconButton label="Photo of a meal" onClick={() => claude.onPhoto({ date, slot: defaultSlot() })} data-testid="photo-meal" className={ROUND}>
+              <CameraGlyph size={22} />
+            </IconButton>
+          </Labelled>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" className="font-medium" onClick={() => nav(`/food/new?date=${date}`)} data-testid="add-meal-button">
-            Add meal
-          </Button>
-          <Button size="sm" variant="secondary" className="font-medium" onClick={() => nav(`/food/recipes?date=${date}`)} data-testid="recipes-button">
-            Recipes
-          </Button>
-          {copyable > 0 && (
-            // It says "yesterday" only while today is the day shown; on any other day the source is the
-            // day before that one, and it says so.
-            <Button size="sm" variant="secondary" className="font-medium" disabled={copyingDay} onClick={() => void copyPreviousDay()} data-testid="copy-yesterday">
-              {`Copy ${isToday ? 'yesterday' : 'day before'} · ${plural(copyable, 'meal')}`}
-            </Button>
-          )}
+
+        {/* One thing at a time under Add food, the first there is: the coach's word, else the
+            Protein hit, else the usual meals. Each renders nothing when it has nothing. */}
+        <div className="one-of mt-4">
+          <FoodCoachLines date={date} today={today} />
+          <ProteinHit key={`hit-${date}`} date={date} today={today} />
+          {isToday && <UsualMeals date={date} slot={defaultSlot()} />}
         </div>
-        <div className="h-8" />
-        <DayMeals key={`meals-${date}`} date={date} isToday={isToday} onMenu={setMenuFor} />
-        <div className="h-4" />
-        {isToday && <DietCheckRow className="mb-4" />}
-        <FoodWeekStrip date={date} today={today} onPick={setDate} />
+
+        <DayMeals
+          key={`meals-${date}`}
+          date={date}
+          isToday={isToday}
+          onMenu={setMenuFor}
+          onAdd={(slot) => setAddFood({ slot })}
+          copy={
+            copyable > 0
+              ? // It says "yesterday" only while today is the day shown; on any other day the source is the day before that one.
+                { label: `Copy ${isToday ? "yesterday's" : "the day before's"} ${plural(copyable, 'meal')}`, busy: copyingDay, onClick: () => void copyPreviousDay() }
+              : null
+          }
+        />
+
+        {/* The rare things, under the day. */}
+        <div className="cap mt-8 pb-2">More</div>
+        <Card framed>
+          <Row onClick={() => nav(`/food/new?date=${date}`)} title="Build a meal" subtitle="Name it and add its foods" right={<ChevronIcon />} testId="add-meal-button" />
+          <Divider />
+          <Row onClick={() => nav(`/food/recipes?date=${date}`)} title="Recipes" right={<ChevronIcon />} testId="recipes-button" />
+        </Card>
+        {isToday && <DietCheckRow className="mt-3" />}
         <div className="h-8" />
       </div>
 
@@ -296,82 +308,102 @@ function capitalise(s: string): string {
 }
 
 /**
- * The day's targets and what has been eaten against them. Mounted with `key` by the day, so its
- * live queries start clean on every day change rather than replaying the previous day's answer.
+ * The day's targets and what has been eaten against them, each said once: the dial, what is left
+ * (or how far over) in the serif with what was eaten under it, and the macros as rings. A figure
+ * that includes Claude's estimates carries ≈. Mounted with `key` by the day, so its live queries
+ * start clean on every day change rather than replaying the previous day's answer.
  */
 function DaySummary({ date, today }: { date: string; today: string }) {
+  const nav = useNavigate();
   const settings = useSettings();
   const view = useLiveQuery(async () => (settings ? dayView(date, settings, today) : undefined), [date, settings, today]);
+  const meals = useDayMeals(date);
   const eaten = view?.eaten ?? ZERO;
-  const hit = view !== undefined && view.proteinTarget > 0 && eaten.protein >= view.proteinTarget;
-  // The ladder the day counts towards, read only once the day has hit (it sweeps every day of food).
-  const ladder = useLiveQuery(async () => (hit && settings ? foodLadders(await foodDays(settings)).find((l) => l.id === 'protein-days') : undefined), [hit, settings, eaten.protein]);
+  const est = meals?.some((m) => m.items.some(isEstimate)) ? `${ESTIMATE_MARK} ` : '';
 
   return (
     <>
       {view?.legDay && (
-        <div className="label pb-3 text-center">
-          {view.legDayBasis === 'planned' ? 'Leg day (planned)' : 'Leg day'}
+        <div className="flex justify-center pt-2">
+          <span className="rounded-full px-2.5 py-1 text-[11px] text-fg/85 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_18%,transparent)]">
+            {view.legDayBasis === 'planned' ? 'Leg day (planned)' : 'Leg day'}
+          </span>
         </div>
       )}
 
-      {hit && view && (
-        <HexPanel
-          mark={
-            <>
-              <span className="num text-lg font-medium leading-none">{fmtNum(view.proteinTarget)}</span>
-              <span className="mt-0.5 text-[9px] font-semibold tracking-[0.1em]">G</span>
-            </>
-          }
-          title="Protein hit"
-          detail={`${fmtGrams(eaten.protein)} of ${fmtGrams(view.proteinTarget)}`}
-          className="mb-3"
-          testId="protein-hit"
-        >
-          {ladder?.next && (
-            <>
-              <Segments percent={Math.min(99, Math.floor(ladder.next.done * 100 + 1e-6))} label={`To ${ladder.next.name}`} className="mt-3 h-2" />
-              <div className="num mt-1.5 flex justify-between text-xs text-muted">
-                <span>{ladder.next.name}</span>
-                <span className="text-accent">{ladder.next.toGo}</span>
-              </div>
-            </>
-          )}
-        </HexPanel>
-      )}
-
-      {/* The calories on the subdial, its figures under it, then what is left. */}
-      {view?.calories ? (
-        <FuelGauge eaten={eaten.kcal} target={view.calories.kcal} />
-      ) : (
-        <Card framed className="p-4">
-          <TargetBar label="Calories" value={eaten.kcal} target={null} unit="kcal" testId="calories-bar" />
-        </Card>
-      )}
-      {/* What is left, as a sentence in the serif (v5): the calories, then the protein, quieter.
-          Over says over: a zero here would be the tidy lie the bars are written not to tell. */}
-      {view && (view.calories || view.proteinTarget !== null) && (
-        <div className="serif pt-4 text-[2rem]">
-          {view.calories && (
-            <p>
-              <Left left={view.calories.kcal - eaten.kcal} text={fmtKcal} testId="remaining" />.
+      {/* The dial, then what is left in the serif. Over says over: a zero here would be the tidy lie
+          the dial is drawn not to tell. With no calorie target, the dial waits unset. */}
+      <div className={`mt-3 ${view?.calories ? '' : 'opacity-45'}`}>
+        <FuelGauge eaten={eaten.kcal} target={view?.calories?.kcal ?? 0} />
+      </div>
+      {view &&
+        (view.calories ? (
+          <div className="pt-2 text-center">
+            <p className="serif text-[2rem]">
+              <Left left={view.calories.kcal - Math.round(eaten.kcal)} text={(n) => `${est}${fmtKcal(n)}`} testId="remaining" />
             </p>
-          )}
-          {view.proteinTarget !== null && (
-            <p className="serif-quiet">
-              <Left left={view.proteinTarget - eaten.protein} text={(n) => `${fmtGrams(n)} of protein`} testId="protein-left" />.
+            <p className="label num mt-1" data-testid="calories-bar">
+              <span className="sr-only">Calories </span>
+              {est}
+              {fmtKcal(eaten.kcal)} of {fmtNum(view.calories.kcal)}
             </p>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="pt-2 text-center">
+            <p className="serif text-[2rem]" data-testid="calories-bar">
+              <span className="sr-only">Calories </span>
+              {est}
+              {fmtKcal(eaten.kcal)} eaten
+            </p>
+            <p className="label mt-1">
+              No calorie target yet ·{' '}
+              <button type="button" onClick={() => nav('/settings')} className="min-h-11 text-accent">
+                Set targets
+              </button>
+            </p>
+          </div>
+        ))}
 
-      {/* Carbs and fat have a target only once one is set; until then their ring is empty. */}
       <div className="mt-4 flex justify-around">
-        <TargetRing label="Protein" value={eaten.protein} target={view?.proteinTarget ?? null} testId="protein-bar" />
-        <TargetRing label="Carbs" value={eaten.carbs} target={settings?.carbTarget ?? null} testId="carbs-bar" />
-        <TargetRing label="Fat" value={eaten.fat} target={settings?.fatTarget ?? null} testId="fat-bar" />
+        <MacroRing label="Protein" eaten={eaten.protein} target={view && view.proteinTarget > 0 ? view.proteinTarget : null} testId="protein-bar" hitIsGood />
+        <MacroRing label="Carbs" eaten={eaten.carbs} target={settings?.carbTarget ?? null} testId="carbs-bar" />
+        <MacroRing label="Fat" eaten={eaten.fat} target={settings?.fatTarget ?? null} testId="fat-bar" />
       </div>
     </>
+  );
+}
+
+/**
+ * The day reached its protein target: one row under Add food, with what is left to the next badge
+ * on the protein ladder. Nothing on a day that has not.
+ */
+function ProteinHit({ date, today }: { date: string; today: string }) {
+  const settings = useSettings();
+  const view = useLiveQuery(async () => (settings ? dayView(date, settings, today) : undefined), [date, settings, today]);
+  const hit = view !== undefined && view.proteinTarget > 0 && view.eaten.protein >= view.proteinTarget;
+  // The ladder the day counts towards, read only once the day has hit (it sweeps every day of food).
+  const ladder = useLiveQuery(async () => (hit && settings ? foodLadders(await foodDays(settings)).find((l) => l.id === 'protein-days') : undefined), [hit, settings]);
+  if (!hit) return null;
+  return (
+    <div className="flex min-h-12 items-center gap-2.5 rounded-full px-4 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-accent)_45%,transparent)]" data-testid="protein-hit">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.5l8 4.6v9.8l-8 4.6-8-4.6V7.1z" className="fill-accent" />
+      </svg>
+      <span className="text-[15px]">Protein hit</span>
+      {ladder?.next && <span className="num ml-auto text-right text-xs text-muted">{`${ladder.next.toGo} · ${ladder.next.chip}-day badge`}</span>}
+    </div>
+  );
+}
+
+/** A round action with its name under it, so no icon has to be guessed. */
+function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span className="flex w-14 shrink-0 flex-col items-center gap-1">
+      {children}
+      <span aria-hidden="true" className="whitespace-nowrap text-center text-[11px] leading-tight text-muted">
+        {label}
+      </span>
+    </span>
   );
 }
 
@@ -385,8 +417,26 @@ function Left({ left, text, testId }: { left: number; text: (n: number) => strin
   );
 }
 
-/** The day's meals, each one tap from being edited. Keyed by the day, like `DaySummary`. */
-function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; onMenu: (m: MealWithItems) => void }) {
+const SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+/**
+ * The day's meals, each one tap from being edited and each with its own Add, so food never lands in
+ * the wrong meal; a meal not logged yet is one line to add to. An empty day offers to copy the day
+ * before, where it is needed. Keyed by the day, like `DaySummary`.
+ */
+function DayMeals({
+  date,
+  isToday,
+  onMenu,
+  onAdd,
+  copy,
+}: {
+  date: string;
+  isToday: boolean;
+  onMenu: (m: MealWithItems) => void;
+  onAdd: (slot: MealSlot) => void;
+  copy: { label: string; busy: boolean; onClick: () => void } | null;
+}) {
   const nav = useNavigate();
   const meals = useDayMeals(date);
   const [editing, setEditing] = useState<MealItem | null>(null);
@@ -396,8 +446,21 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
 
   return (
     <>
+      <div className="mt-6 flex items-baseline justify-between pb-2">
+        <span className="cap">Meals</span>
+        {meals && meals.length > 0 && <span className="label num">{plural(meals.length, 'meal')}</span>}
+      </div>
       {meals === undefined && <div className="py-8 text-center text-sm text-muted">Loading…</div>}
-      {meals && meals.length === 0 && <EmptyState>Nothing logged{isToday ? ' today' : ''}.</EmptyState>}
+      {meals && meals.length === 0 && (
+        <>
+          <EmptyState>Nothing logged{isToday ? ' today' : ''}.</EmptyState>
+          {copy && (
+            <Button size="lg" variant="outline" full disabled={copy.busy} onClick={copy.onClick} icon={<CopyIcon />} data-testid="copy-yesterday">
+              {copy.label}
+            </Button>
+          )}
+        </>
+      )}
       {/* Each meal one card: a tap on its head opens the meal, a tap on a food opens that food without
           leaving the day. */}
       {meals && meals.length > 0 && (
@@ -415,7 +478,7 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
                       {m.items.some(isEstimate) ? `${ESTIMATE_MARK} ` : ''}
                       {fmtKcal(m.macros.kcal)}
                     </span>
-                    <MacroLine m={m.macros} className="block text-[11px] text-dim" />
+                    <MacroLine m={m.macros} className="block text-xs text-muted" />
                   </span>
                 </button>
                 <IconButton label={`More for ${m.meal.name}`} onClick={() => onMenu(m)} data-testid={`meal-more-${m.meal.name}`}>
@@ -425,9 +488,12 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
               {m.items.length > 0 && (
                 <div className="divide-y divide-line/70 border-t border-line/70">
                   {m.items.map((item) => (
-                    <button key={item.id} type="button" onClick={() => setEditing(item)} className="flex min-h-12 w-full items-center gap-3 px-4 text-left active:bg-fg/[0.04]" data-testid="meal-food">
-                      <span className="min-w-0 flex-1 truncate text-[15px]">{item.name}</span>
-                      <span className="num max-w-[40%] shrink-0 truncate text-[13px] text-muted">{item.portion}</span>
+                    <button key={item.id} type="button" onClick={() => setEditing(item)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left active:bg-fg/[0.04]" data-testid="meal-food">
+                      {/* The name wraps rather than losing to the portion, which sits under it. */}
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-[15px] leading-snug">{item.name}</span>
+                        <span className="num block text-[13px] text-muted">{item.portion}</span>
+                      </span>
                       <span className="num w-[4.5rem] shrink-0 text-right text-[13px] text-muted">
                         {isEstimate(item) ? `${ESTIMATE_MARK} ` : ''}
                         {fmtKcal(sumItems([item]).kcal)}
@@ -436,7 +502,23 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
                   ))}
                 </div>
               )}
+              {/* A meal with a slot takes more food straight into it; one built by name opens on its own screen. */}
+              {m.meal.slot && (
+                <button type="button" onClick={() => onAdd(m.meal.slot!)} className="flex min-h-12 w-full items-center gap-2 border-t border-line/70 px-4 text-left text-[15px] text-accent active:bg-fg/[0.04]" data-testid={`meal-add-${m.meal.slot}`}>
+                  <PlusIcon />
+                  Add to {m.meal.slot}
+                </button>
+              )}
             </Card>
+          ))}
+          {SLOTS.filter((slot) => !meals.some((m) => m.meal.slot === slot)).map((slot) => (
+            <button key={slot} type="button" onClick={() => onAdd(slot)} className="flex min-h-12 w-full items-center justify-between rounded-card px-4 text-left text-[15px] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_10%,transparent)] active:bg-fg/[0.04]" data-testid={`slot-add-${slot}`}>
+              {capitalise(slot)}
+              <span className="flex items-center gap-1.5 text-accent">
+                <PlusIcon />
+                Add
+              </span>
+            </button>
           ))}
         </div>
       )}
@@ -531,6 +613,16 @@ function RepeatSheet({ open, date, onClose }: { open: boolean; date: string; onC
 
 /** A round action beside Add food: a full tap target with a cream hairline rim. */
 const ROUND = 'h-14 w-14 text-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_22%,transparent)]';
+
+/** Two sheets, one over the other: a whole day copied, not one meal repeated. */
+function CopyIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+      <rect x="8" y="8" width="11" height="12" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+    </svg>
+  );
+}
 
 function RepeatIcon() {
   return (

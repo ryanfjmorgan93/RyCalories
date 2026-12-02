@@ -89,8 +89,10 @@ The owner does not check on device. Correctness has to come from the code and th
   earns is the summary's moment, a chrome hexagon (`ChromeBadge` in `ui/GameMarks.tsx`). The
   Routines tab is capsules (days rested) and the picked routine's station card, a routine's lifts
   are cards with a sets stepper, and the library's muscle filter is tiles (docs/DESIGN.md §3a).
-  Food leads with the day's calories on a small lit subdial (`domain/fuelGauge.ts`, honest past the target),
-  the macros as rings, and Add food offers the meal's usual foods as cards with a ½ / 1 / 2 portion.
+  Food is organised by job (docs/DESIGN.md): the week as a day picker, the day's calories on a small
+  lit subdial (`domain/fuelGauge.ts`, honest past the target) with what is left said once, the macros
+  as rings of what is left, a fixed Add food row, then the meals, each with its own Add; Add food
+  offers the meal's usual foods as cards with a ½ / 1 / 2 portion.
   Progress charts bodyweight in the studio, shows the lifts as cards with a ring to the next badge
   (`ladders` in `domain/badges.ts`), eaten against maintenance on a straight gauge with the gap in
   words (`energyBalance` in `domain/energy.ts`, taken from the two figures shown), weekly sets as

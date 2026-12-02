@@ -42,6 +42,7 @@ export function CoachLine({
   className = '',
   testId = `coach-line-${moment}`,
   onLine,
+  onClose,
 }: {
   moment: Moment;
   facts: MomentFacts;
@@ -49,6 +50,8 @@ export function CoachLine({
   className?: string;
   testId?: string;
   onLine?: (line: string) => void;
+  /** Offers a close beside the note, for a line that sits in the way of the screen. */
+  onClose?: () => void;
 }) {
   const key = `${moment}:${hashFacts(facts)}`;
   const [line, setLine] = useState<{ key: string; text: string } | null>(() => {
@@ -77,7 +80,7 @@ export function CoachLine({
   }, [moment, key, shouldAsk]);
 
   if (!line || line.key !== key) return null;
-  return (
+  const note = (
     // A note from the coach, open on the page: its mark and name, then the words on a fine rule. A tap opens the coach.
     <button type="button" onClick={() => openCoach()} className={`block w-full py-1 text-left ${className}`}>
       <span className="flex items-center gap-2" aria-hidden="true">
@@ -88,5 +91,16 @@ export function CoachLine({
         {line.text}
       </span>
     </button>
+  );
+  if (!onClose) return note;
+  return (
+    <div className="relative">
+      {note}
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute -right-2 -top-2 grid h-11 w-11 place-items-center text-muted active:text-fg" data-testid={`${testId}-close`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
   );
 }

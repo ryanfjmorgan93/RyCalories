@@ -453,6 +453,10 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 62%, white 8%), color-mix(in srgb, var(--c-accent) 28%, transparent));
     border-top: 0;
   }
+  /* Only the first of its children shows: a slot several things may want, in order of priority. */
+  .one-of > :not(:first-child) {
+    display: none;
+  }
   /* A chart drawn on the silver studio: the same chart, its colours turned to ink. */
   .studio-ink {
     --c-fg: #2a2620;

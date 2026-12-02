@@ -180,7 +180,7 @@ test('capture every screen for a design session', async ({ page, browser, contex
 
   // 03 Repeat a meal
   await page.getByTestId('repeat-meal').click();
-  await expect(page.getByRole('button', { name: /^Dinner/ })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Dinner/ })).toBeVisible();
   await shot(page, 'food-repeat-meal');
   await page.keyboard.press('Escape');
 

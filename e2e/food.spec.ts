@@ -66,7 +66,7 @@ test.describe('nutrition', () => {
 
     await page.goto('/food');
     await expect(page.getByTestId('calories-bar')).toContainText('499 kcal');
-    await expect(page.getByTestId('protein-bar')).toContainText('35 g');
+    await expect(page.getByTestId('protein-bar')).toContainText('35 of');
   });
 
   test('editing a weight moves the calories with it', async ({ page }) => {
@@ -158,8 +158,8 @@ test.describe('nutrition', () => {
     await expect(needle).toHaveCSS('transition-duration', '0.9s');
     await expect.poll(() => needle.evaluate((el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); })).toBe(72);
     // The figures, a quiet line under the dial.
-    await expect(page.getByTestId('calories-bar')).toHaveText('Calories 950 kcal eaten · target 1,900 kcal');
-    await expect(page.getByTestId('protein-bar')).toContainText('40 g');
+    await expect(page.getByTestId('calories-bar')).toHaveText('Calories 950 kcal of 1,900');
+    await expect(page.getByTestId('protein-bar')).toContainText('40 of 200 g');
     await expect(page.getByTestId('photo-meal')).toBeVisible();
     await expect(page.getByTestId('repeat-meal')).toBeVisible();
   });
@@ -198,7 +198,7 @@ test.describe('nutrition', () => {
     // morning — and the Food screen must show the same number for the same day.
     await expect(page.getByTestId('today-food')).toContainText('20 / 200 g');
     await page.goto('/food');
-    await expect(page.getByTestId('protein-bar')).toContainText('20 g / 200 g');
+    await expect(page.getByTestId('protein-bar')).toContainText('20 of 200 g');
   });
 
   test('Settings reports the live schema version and the meal count', async ({ page }) => {
@@ -608,9 +608,11 @@ test.describe('nutrition', () => {
     const foods = page.getByTestId('meal-food');
     await expect(foods).toHaveText(['Oats100 g379 kcal', 'Whey1 scoop120 kcal']);
     // The day's protein target is the seed's (a leg day's or not); read it off the bar the foods have reached.
-    await expect(page.getByTestId('protein-bar')).toContainText('35 g');
-    const target = Number((await page.getByTestId('protein-bar').innerText()).match(/\/\s*([\d,]+) g/)![1]);
-    await expect(page.getByTestId('protein-left')).toHaveText(`${target - 35} g of protein left`);
+    await expect(page.getByTestId('protein-bar')).toContainText('35 of');
+    const target = Number((await page.getByTestId('protein-bar').innerText()).match(/of\s*([\d,]+) g/)![1]);
+    // The ring says what is left, big, from the two figures under it.
+    await expect(page.getByTestId('protein-bar')).toHaveAttribute('data-state', 'left');
+    await expect(page.getByTestId('protein-bar')).toContainText(`${target - 35} g`);
 
     // A tap on a food opens it here, on the day: halve the oats and the day follows.
     await foods.nth(0).click();
@@ -618,7 +620,7 @@ test.describe('nutrition', () => {
     await page.getByTestId('save-food').click();
     await expect(foods).toHaveText(['Oats50 g190 kcal', 'Whey1 scoop120 kcal']);
     // 5.5 g from the oats is shown as 6, as on the bar, so the two never disagree: 6 + 24.
-    await expect(page.getByTestId('protein-left')).toHaveText(`${target - 30} g of protein left`);
+    await expect(page.getByTestId('protein-bar')).toContainText(`${target - 30} g`);
 
     // Removing one says so with an Undo, which puts it back where it was.
     await foods.nth(0).click();
@@ -674,12 +676,11 @@ test.describe('nutrition', () => {
     await page.goto('/food');
 
     await expect(page.getByTestId('meal-food')).toHaveCount(1);
+    // Protein past its target is a hit, not an overage: the ring says so with what was eaten.
+    await expect(page.getByTestId('protein-bar')).toHaveAttribute('data-state', 'hit');
     await expect(page.getByTestId('protein-bar')).toContainText('250 g');
-    const target = Number((await page.getByTestId('protein-bar').innerText()).match(/\/\s*([\d,]+) g/)![1]);
     // One day hit of the ten the first badge takes.
-    await expect(page.getByTestId('protein-hit')).toHaveText(`${target}GProtein hit250 g of ${target} g10 days of protein hit9 to go`);
-    // Over says over, by how much.
-    await expect(page.getByTestId('protein-left')).toHaveText(`${250 - target} g of protein over`);
+    await expect(page.getByTestId('protein-hit')).toHaveText('Protein hit9 to go · 10-day badge');
   });
 
   test('there is nothing to copy before anything has been eaten', async ({ page }) => {

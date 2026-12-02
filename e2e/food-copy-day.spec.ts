@@ -51,7 +51,7 @@ test.describe('copy yesterday', () => {
     await page.goto('/food');
     await expect(page.getByTestId('day-label')).toHaveText('Today');
     const copy = page.getByTestId('copy-yesterday');
-    await expect(copy).toHaveText('Copy yesterday · 2 meals');
+    await expect(copy).toHaveText("Copy yesterday's 2 meals");
     await expect(page.getByText('Nothing logged today')).toBeVisible();
 
     await copy.click();
@@ -76,7 +76,7 @@ test.describe('copy yesterday', () => {
 
     await page.goto('/food');
     const copy = page.getByTestId('copy-yesterday');
-    await expect(copy).toHaveText('Copy yesterday · 1 meal');
+    await expect(copy).toHaveText("Copy yesterday's 1 meal");
     await copy.click();
     await expect(mealRow(page, 'Porridge')).toContainText('379 kcal');
     await expect(page.getByText('Copied 1 meal', { exact: true })).toBeVisible();
@@ -90,7 +90,7 @@ test.describe('copy yesterday', () => {
     await page.getByTestId('prev-day').click();
     await expect(page.getByTestId('day-label')).toHaveText('Yesterday');
     const copy = page.getByTestId('copy-yesterday');
-    await expect(copy).toHaveText('Copy day before · 1 meal');
+    await expect(copy).toHaveText("Copy the day before's 1 meal");
     await copy.click();
 
     await expect(mealRow(page, 'Porridge')).toContainText('379 kcal');
@@ -101,6 +101,6 @@ test.describe('copy yesterday', () => {
     // yesterday's meal, which is now the copy.
     await page.getByTestId('next-day').click();
     await expect(page.getByTestId('day-label')).toHaveText('Today');
-    await expect(page.getByTestId('copy-yesterday')).toHaveText('Copy yesterday · 1 meal');
+    await expect(page.getByTestId('copy-yesterday')).toHaveText("Copy yesterday's 1 meal");
   });
 });

@@ -174,7 +174,7 @@ test.describe('Claude logs food', () => {
     await expect(page.getByTestId('calories-bar')).toContainText('341 kcal');
     await expect(page.getByTestId('meal-more-Dinner')).toBeVisible();
     await expect(page.getByTestId('meal-row').filter({ hasText: 'Dinner' })).toContainText('2 items');
-    await expect(page.getByText('≈ 341 kcal')).toBeVisible();
+    await expect(page.getByTestId('meal-row')).toContainText('≈ 341 kcal');
 
     const meals = await rawAll<RawMeal>(page, 'meals');
     expect(meals).toHaveLength(1);
@@ -514,12 +514,12 @@ test.describe('the coach on the Food screen', () => {
     expect(prompt).toContain('Eggs, chicken, whole, raw: 2 eggs (100 g), 131 kcal');
     expect(prompt).toContain('meal kcal: 131');
     expect(prompt).toContain('day so far kcal: 131');
-    // It sits between the summary and the week strip.
-    const summary = await page.getByTestId('calories-bar').boundingBox();
+    // It sits under Add food, above the meals.
+    const add = await page.getByTestId('add-food-button').boundingBox();
     const line = await page.getByTestId('coach-line-meal').boundingBox();
-    const strip = await page.getByTestId('week-strip').boundingBox();
-    expect(line!.y).toBeGreaterThan(summary!.y);
-    expect(line!.y).toBeLessThan(strip!.y);
+    const meal = await page.getByTestId('meal-row').boundingBox();
+    expect(line!.y).toBeGreaterThan(add!.y);
+    expect(line!.y).toBeLessThan(meal!.y);
   });
 
   test('waits while the meal is still being added, then reads all of it', async ({ page }) => {

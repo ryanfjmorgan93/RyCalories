@@ -390,6 +390,30 @@ test.describe('add food', () => {
     await expect.poll(async () => { const b = await search.boundingBox(); return b ? b.x + b.width : Infinity; }).toBeLessThanOrEqual(344 - 20);
   });
 
+  test('each meal has its own Add, and a meal not logged yet is one line to add to', async ({ page }) => {
+    await routeOff(page);
+    await page.goto('/food');
+    await page.getByTestId('add-food-button').click();
+    await page.getByTestId('slot-breakfast').click();
+    await page.getByTestId('add-food-search').fill('egg');
+    await page.getByTestId('result-Eggs, chicken, whole, raw').click();
+    await page.getByTestId('amount-egg-2').click();
+    await expect(page.getByTestId('add-food-sheet')).toHaveCount(0);
+
+    // Breakfast's own Add opens on breakfast, and what it adds joins that meal.
+    await page.getByTestId('meal-add-breakfast').click();
+    await expect(page.getByTestId('slot-breakfast')).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('quick-Eggs, chicken, whole, raw').click();
+    await page.getByTestId('add-food-done').click();
+    await expect(page.getByTestId('add-food-sheet')).toHaveCount(0);
+    await expect(page.getByTestId('meal-row')).toHaveCount(1);
+    await expect(page.getByTestId('meal-food')).toHaveCount(2);
+
+    // Dinner, not logged, is one line, and its Add opens on dinner.
+    await page.getByTestId('slot-add-dinner').click();
+    await expect(page.getByTestId('slot-dinner')).toHaveAttribute('aria-checked', 'true');
+  });
+
   test('a usual food is a card: half the usual amount in two taps, and Add again takes it back off', async ({ page }) => {
     await routeOff(page);
     await page.goto('/food');

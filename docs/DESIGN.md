@@ -183,6 +183,19 @@ accent; the dots between them stay for a screen reader.
 
 **Food** (the same December, "arguably the ugliest part"):
 
+Organised by job (the owner's pick of December 2026, after a heuristics review scored the old order
+27/40 and this one 32/40): what is left, then logging, then the day's meals, then the rare things.
+Under the day's name, the week is the day picker (`FoodWeekStrip`: a 44 px column a day, a track the
+height of its target filled to what was eaten, amber spilling past when over, an empty dot when not
+logged). The dial, then what is left (or over) in the serif with "1,172 kcal of 3,100" under it, ≈ on
+both when any food that day is an estimate. The macro rings say what is left, big, with what was
+eaten under it; over says over with an inner amber arc, protein reaching its target says hit, no
+target says so (`MacroRing`). Repeat meal, Add food and Photo never move. Under them one slot, the
+first there is (`.one-of`): the coach's word (with a close), else the Protein hit row with its badge,
+else the usual meals. Each meal card has its own Add; a meal not logged yet is one line. Build a
+meal, Recipes and Diet check sit under the meals; Copy yesterday shows on an empty day, where it is
+needed.
+
 - **The fuel gauge**, a watch's subdial (the owner's pick of December 2026: first the lit
   tachometer, chosen over an enamel car gauge and a fuel capsule, then, as too big and cartoony,
   made small and fine; `FuelGauge`, the maths in `domain/fuelGauge.ts`): a black half face about

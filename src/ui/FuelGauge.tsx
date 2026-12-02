@@ -6,7 +6,7 @@ import { fuelGauge } from '@/domain/fuelGauge';
  * The day's calories as a watch's subdial (Food, the owner's pick of December 2026: the lit dial,
  * made small and drawn fine): a black face in a hairline chrome rim, fine ticks, E to F with the
  * target as F, the stretch past it hatched as over, the eaten arc lit thin in the accent and a slender
- * cream needle at what was eaten (domain/fuelGauge.ts). The figures are a quiet line under it. The
+ * cream needle at what was eaten (domain/fuelGauge.ts). The Food screen says the figures under it. The
  * needle and the arc glide to a new reading, and sweep up from empty when the dial first shows.
  */
 const GLIDE = '900ms cubic-bezier(0.22, 1, 0.36, 1)';
@@ -48,7 +48,7 @@ export function FuelGauge({ eaten, target }: { eaten: number; target: number }) 
   const u = (name: string) => `url(#${id}${name})`;
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex justify-center">
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-[18rem] max-w-full" role="img" aria-label={`${fmtKcal(eaten)} of ${fmtKcal(target)}`} data-testid="fuel-gauge" data-needle={g.needle.toFixed(3)} style={{ fontFamily: 'var(--font-sans)' }}>
         <defs>
           <radialGradient id={`${id}face`} cx=".5" cy=".85" r=".9">
@@ -103,10 +103,6 @@ export function FuelGauge({ eaten, target }: { eaten: number; target: number }) 
         <circle cx={CX} cy={CY} r="6" fill={u('hub')} />
         <circle cx={CX} cy={CY} r="1.8" fill="#1c1914" />
       </svg>
-      <div className="label num mt-2 text-center" data-testid="calories-bar">
-        <span className="sr-only">Calories </span>
-        {fmtKcal(eaten)} eaten · target {fmtKcal(target)}
-      </div>
     </div>
   );
 }

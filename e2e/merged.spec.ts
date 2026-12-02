@@ -63,7 +63,8 @@ test('a day of training and eating reads back as one record', async ({ page }) =
   await page.goto('/food');
   await expect(page.getByText('Leg day', { exact: true })).toBeVisible();
   await expect(page.getByTestId('calories-bar')).toContainText('2,500 kcal');
-  await expect(page.getByTestId('protein-bar')).toContainText('210 g / 200 g');
+  await expect(page.getByTestId('protein-bar')).toHaveAttribute('data-state', 'hit');
+  await expect(page.getByTestId('protein-bar')).toContainText('210 ghitof 200 g');
   await expect(page.getByTestId('remaining')).toHaveText('600 kcal over');
 
   // Home shows the same day from the training side, against the same targets.
