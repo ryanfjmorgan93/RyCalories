@@ -84,7 +84,9 @@ The owner does not check on device. Correctness has to come from the code and th
   owner's Arcone reference (docs/DESIGN.md §3a): the lead routine, the session's lift and the summary's
   lead lift stand in a silver studio (cut-outs in `public/robots-studio/`, made by hand with
   `scripts/robot-studio.mjs`), Home's week is a ridged plate lit in the accent, and a badge a session
-  earns is the summary's moment, a chrome hexagon (`ChromeBadge` in `ui/GameMarks.tsx`).
+  earns is the summary's moment, a chrome hexagon (`ChromeBadge` in `ui/GameMarks.tsx`). The
+  Routines tab is capsules (days rested) and the picked routine's station card, a routine's lifts
+  are cards with a sets stepper, and the library's muscle filter is tiles (docs/DESIGN.md §3a).
 - **The coach may speak first; nothing else lectures.** Since October 2026 (docs/adr/0002) the
   coach (Claude) speaks at defined moments (CONTEXT.md: Moment) like a good personal trainer:
   to the point, encouraging, the odd motivational line, now and then asking how the owner is

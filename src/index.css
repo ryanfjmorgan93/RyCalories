@@ -422,6 +422,29 @@
     mask: linear-gradient(180deg, #000, transparent);
   }
 
+  /* A routine's capsule on the Routines tab (Arcone's pumps): a tall pill, and the one picked lit
+     from below in the accent with an accent rim. */
+  .capsule {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-fg) 5%, transparent), color-mix(in srgb, var(--c-fg) 1.5%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-fg) 8%, transparent);
+  }
+  .capsule-on {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-fg) 9%, transparent), color-mix(in srgb, var(--c-fg) 2%, transparent));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 50%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .capsule-on::after {
+    content: '';
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -36px;
+    height: 110px;
+    z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c-accent) 75%, transparent), color-mix(in srgb, var(--c-accent) 22%, transparent) 55%, transparent);
+  }
+
   /* A glass card that sits over a render: thinner, with a light blur so the robot shows through.
      The only scrolling surface allowed a backdrop-filter, and only a few are ever on screen. */
   .glass-over {

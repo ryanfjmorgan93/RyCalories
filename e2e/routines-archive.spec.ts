@@ -24,17 +24,19 @@ test('a routine with sessions can be deleted, found under Archived, and restored
   await completeHingeSession(page);
 
   await page.goto('/routines');
-  const hingeMore = page.getByTestId('routine-more-Lower (Hinge)');
-  await expect(hingeMore).toBeVisible();
+  // Each routine is a capsule; its menu is on the card of the one picked.
+  const hinge = page.getByTestId('routine-pick-Lower (Hinge)');
+  await expect(hinge).toBeVisible();
   // Nothing is archived yet, so there is no Archived section at all.
   await expect(page.getByTestId('archived-toggle')).toHaveCount(0);
 
-  await hingeMore.click();
+  await hinge.click();
+  await page.getByTestId('routine-more-Lower (Hinge)').click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
 
   // Gone from the list, present under Archived · 1, collapsed.
-  await expect(hingeMore).toBeHidden();
+  await expect(hinge).toBeHidden();
   const toggle = page.getByTestId('archived-toggle');
   await expect(toggle).toHaveText('Archived · 1');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -45,19 +47,19 @@ test('a routine with sessions can be deleted, found under Archived, and restored
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(restore).toBeVisible();
   // Still archived, so still out of the active list.
-  await expect(hingeMore).toHaveCount(0);
+  await expect(hinge).toHaveCount(0);
 
   await restore.click();
 
   // Back in the list, and last in it: the seed had it first, restoring puts it after the others.
-  await expect(hingeMore).toBeVisible();
-  await expect(page.locator('[data-testid^="routine-more-"]').last()).toHaveAttribute('data-testid', 'routine-more-Lower (Hinge)');
+  await expect(hinge).toBeVisible();
+  await expect(page.locator('[data-testid^="routine-pick-"]').last()).toHaveAttribute('data-testid', 'routine-pick-Lower (Hinge)');
   // And gone from Archived, section and all, now that nothing is archived.
   await expect(toggle).toHaveCount(0);
   await expect(restore).toHaveCount(0);
 
   // It is a real routine again after a reload, not just a repainted list.
   await page.reload();
-  await expect(hingeMore).toBeVisible();
-  await expect(page.locator('[data-testid^="routine-more-"]').last()).toHaveAttribute('data-testid', 'routine-more-Lower (Hinge)');
+  await expect(hinge).toBeVisible();
+  await expect(page.locator('[data-testid^="routine-pick-"]').last()).toHaveAttribute('data-testid', 'routine-pick-Lower (Hinge)');
 });

@@ -10,6 +10,7 @@ import {
   startSession,
   toggleSupersetWithNext,
   updateRoutine,
+  updateRoutineExercise,
   type RoutineItem,
 } from '@/db/repo';
 import { targetLine } from '@/domain/format';
@@ -21,6 +22,8 @@ import { NumberInput, TextInput } from '@/ui/components/NumberField';
 import { Confirm, Sheet } from '@/ui/components/Sheet';
 import { toast } from '@/ui/components/Toast';
 import { TopBar } from '@/ui/components/TopBar';
+import { heroDemo, robotSrc } from '@/ui/demoPicture';
+import { ExerciseHero } from '@/ui/ExerciseHero';
 import { ExercisePicker } from '@/ui/ExercisePicker';
 import { defaultRestSec, RoutineExerciseEditor } from '@/ui/RoutineExerciseEditor';
 import { useActiveSession, useRoutineItems, useSettings } from '@/ui/hooks';
@@ -41,6 +44,8 @@ export function RoutineEditScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const editing = editingId ? (items ?? []).find((it) => it.rx.id === editingId) ?? null : null;
+  const leadKey = heroDemo((items ?? []).flatMap((it) => (it.exercise.demo ? [it.exercise.demo] : [])));
+  const lead = robotSrc(leadKey) ? leadKey : undefined;
 
   if (routine === undefined) return <Loading />;
   if (routine === null || routine.archived) {
@@ -96,7 +101,24 @@ export function RoutineEditScreen() {
         }
       />
       <div className="px-4">
-        <SectionTitle>Exercises</SectionTitle>
+        {/* The hybrid (December 2026): the lead lift in the silver studio, then the lifts as cards
+            (Arcone's extras) with their sets on a stepper, then the plan in full. */}
+        {lead && (
+          <Card framed className="mt-1 p-1.5">
+            <ExerciseHero demo={lead} studio className="h-44 rounded-[1.125rem]" />
+          </Card>
+        )}
+        {items && items.length > 0 && (
+          <>
+            <SectionTitle>Lifts</SectionTitle>
+            <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
+              {items.map((it) => (
+                <LiftCard key={it.rx.id} item={it} onOpen={() => setEditingId(it.rx.id)} />
+              ))}
+            </div>
+          </>
+        )}
+        <SectionTitle>The plan</SectionTitle>
         {items === undefined && <Loading />}
         {items && items.length === 0 && <EmptyState>No exercises yet.</EmptyState>}
         <div className="grid gap-2">
@@ -323,6 +345,48 @@ function DownIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+/**
+ * One lift of the routine as a card: its picture in the studio, its name and plan (a tap opens the
+ * editor), and its sets on a stepper, saved as they change, 1 to 12 as the editor allows.
+ */
+function LiftCard({ item, onOpen }: { item: RoutineItem; onOpen: () => void }) {
+  const { rx, exercise } = item;
+  const setSets = (n: number) => {
+    const targetSets = Math.min(12, Math.max(1, n));
+    // As the editor does: an "up to" below the sets is raised to them.
+    void updateRoutineExercise(rx.id, { targetSets, ...(rx.targetSetsMax !== undefined && rx.targetSetsMax < targetSets ? { targetSetsMax: targetSets } : {}) });
+  };
+  return (
+    <div className="w-40 shrink-0 rounded-card bg-surface p-1.5 pb-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" data-testid={`lift-card-${exercise.name}`}>
+      <button type="button" onClick={onOpen} className="block w-full text-left">
+        <ExerciseHero demo={exercise.demo} studio className="h-24 rounded-[1.125rem]" />
+        <span className="mt-2.5 block break-words px-1.5 text-[15px] leading-tight">{exercise.name}</span>
+        <span className="num mt-1 block px-1.5 text-xs text-muted">{targetLine(rx, exercise.kind)}</span>
+      </button>
+      <div className="mt-2.5 flex h-11 items-center justify-between rounded-full shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_16%,transparent)]">
+        <IconButton label={`Fewer sets of ${exercise.name}`} disabled={rx.targetSets <= 1} onClick={() => setSets(rx.targetSets - 1)} className="text-fg" data-testid={`sets-down-${exercise.name}`}>
+          <StepIcon />
+        </IconButton>
+        <span className="num text-center leading-none" data-testid={`sets-${exercise.name}`}>
+          <span className="block text-[17px]">{rx.targetSets}</span>
+          <span className="block text-[11px] text-muted">{rx.targetSets === 1 ? 'set' : 'sets'}</span>
+        </span>
+        <IconButton label={`More sets of ${exercise.name}`} disabled={rx.targetSets >= 12} onClick={() => setSets(rx.targetSets + 1)} className="text-fg" data-testid={`sets-up-${exercise.name}`}>
+          <StepIcon plus />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+function StepIcon({ plus = false }: { plus?: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <path d={plus ? 'M12 5v14M5 12h14' : 'M5 12h14'} />
     </svg>
   );
 }

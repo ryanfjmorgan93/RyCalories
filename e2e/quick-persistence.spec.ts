@@ -180,7 +180,7 @@ test('the Archived list counts the routine that was deleted, and not the hidden 
   });
   await page.goto('/routines');
 
-  await expect(page.getByTestId('routine-more-Lower (Hinge)')).toBeVisible();
+  await expect(page.getByTestId('routine-pick-Lower (Hinge)')).toBeVisible();
   // toHaveText matches the whole string: a count that has not settled cannot pass for the right one.
   const toggle = page.getByTestId('archived-toggle');
   await expect(toggle).toHaveText('Archived · 1');
@@ -189,7 +189,7 @@ test('the Archived list counts the routine that was deleted, and not the hidden 
   await expect(page.locator('[data-testid^="restore-routine-"]')).toHaveCount(1);
   await expect(page.getByTestId('restore-routine-Quick session')).toHaveCount(0);
   // Nor is it one of the routines themselves.
-  await expect(page.locator('[data-testid^="routine-more-"]')).toHaveCount(ROUTINES.length);
+  await expect(page.locator('[data-testid^="routine-pick-"]')).toHaveCount(ROUTINES.length);
 });
 
 test('a live quick session shows no verdict, lock-in or deload switch, and saving it decides no weight', async ({ page }) => {

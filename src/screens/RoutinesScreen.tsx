@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { db } from '@/db/db';
-import { createRoutine, deleteRoutine, duplicateRoutine, listArchivedRoutines, reorderRoutines, restoreRoutine } from '@/db/repo';
+import { createRoutine, deleteRoutine, duplicateRoutine, listArchivedRoutines, reorderRoutines, restoreRoutine, startSession } from '@/db/repo';
+import { loadHomeRoutines, type HomeRoutine } from '@/db/homeQueries';
 import type { Routine } from '@/domain/types';
 import { openCoach } from '@/state/coachSheet';
 import { Button, IconButton } from '@/ui/components/Button';
@@ -11,8 +12,10 @@ import { Toggle } from '@/ui/components/Chip';
 import { NumberInput, TextInput } from '@/ui/components/NumberField';
 import { Confirm, Sheet } from '@/ui/components/Sheet';
 import { toast } from '@/ui/components/Toast';
-import { ChevronIcon, MoreIcon, TopBar } from '@/ui/components/TopBar';
-import { useRoutines } from '@/ui/hooks';
+import { ArrowIcon, ChevronIcon, MoreIcon, TopBar } from '@/ui/components/TopBar';
+import { robotSrc } from '@/ui/demoPicture';
+import { ExerciseHero } from '@/ui/ExerciseHero';
+import { useActiveSession, useRoutines, useToday } from '@/ui/hooks';
 
 export function RoutinesScreen() {
   const nav = useNavigate();
@@ -34,6 +37,31 @@ export function RoutinesScreen() {
     for (const rx of all) m.set(rx.routineId, (m.get(rx.routineId) ?? 0) + 1);
     return m;
   }, []);
+  const setCounts = useLiveQuery(async () => {
+    const m = new Map<string, number>();
+    for (const rx of await db.routineExercises.toArray()) m.set(rx.routineId, (m.get(rx.routineId) ?? 0) + rx.targetSets);
+    return m;
+  }, []);
+
+  // How rested each routine is, as Home reads it; Home's lead (the most rested) is the one shown first.
+  const today = useToday();
+  const rests = useLiveQuery(() => loadHomeRoutines(today), [today]);
+  const restOf = useMemo(() => new Map((rests ?? []).map((r) => [r.routine.id, r])), [rests]);
+  const [pickId, setPickId] = useState<string | null>(null);
+  const picked = routines?.find((r) => r.id === pickId) ?? routines?.find((r) => r.id === rests?.[0]?.routine.id) ?? routines?.[0];
+  const active = useActiveSession();
+  const start = async (r: Routine) => {
+    if (active) {
+      nav(`/session/${active.id}`);
+      return;
+    }
+    try {
+      const s = await startSession(r.id);
+      nav(`/session/${s.id}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not start', 'danger');
+    }
+  };
 
   const move = async (index: number, dir: -1 | 1) => {
     if (!routines) return;
@@ -64,31 +92,27 @@ export function RoutinesScreen() {
         {routines === undefined && <div className="py-8 text-center text-sm text-muted">Loading…</div>}
         {routines && routines.length === 0 && <EmptyState>No routines yet.</EmptyState>}
         {routines && routines.length > 0 && (
-          <Card>
-            {routines.map((r, i) => (
-              <div key={r.id}>
-                {i > 0 && <Divider />}
-                <Row
-                  onClick={() => nav(`/routines/${r.id}`)}
-                  title={r.name}
-                  subtitle={subtitleFor(r)}
-                  right={
-                    <div className="flex items-center">
-                      <IconButton label="Move up" disabled={i === 0} onClick={() => void move(i, -1)}>
-                        <UpIcon />
-                      </IconButton>
-                      <IconButton label="Move down" disabled={i === routines.length - 1} onClick={() => void move(i, 1)}>
-                        <DownIcon />
-                      </IconButton>
-                      <IconButton label="More" onClick={() => setMenuFor(r)} data-testid={`routine-more-${r.name}`}>
-                        <MoreIcon />
-                      </IconButton>
-                    </div>
-                  }
-                />
-              </div>
-            ))}
-          </Card>
+          <>
+            {/* Every routine as a capsule, in the owner's order, with the days its most rested part has had
+                (Arcone's pumps, the hybrid of December 2026). Picking one shows it underneath. */}
+            <div role="radiogroup" aria-label="Routines" className="no-scrollbar -mx-4 flex items-end gap-2.5 overflow-x-auto px-4 pb-1 pt-1">
+              {routines.map((r) => (
+                <RoutineCapsule key={r.id} routine={r} rest={restOf.get(r.id)} on={r.id === picked?.id} onPick={() => setPickId(r.id)} />
+              ))}
+            </div>
+            {picked && (
+              <RoutineStation
+                routine={picked}
+                rest={restOf.get(picked.id)}
+                sets={setCounts?.get(picked.id) ?? 0}
+                lifts={rxCounts?.get(picked.id) ?? 0}
+                active={!!active}
+                onMore={() => setMenuFor(picked)}
+                onEdit={() => nav(`/routines/${picked.id}`)}
+                onStart={() => void start(picked)}
+              />
+            )}
+          </>
         )}
         {archived && archived.length > 0 && (
           <div className="mt-4">
@@ -155,6 +179,18 @@ export function RoutinesScreen() {
 
       <Sheet open={menuFor !== null} onClose={() => setMenuFor(null)} title={menuFor?.name}>
         <div className="grid gap-3">
+          {routines && menuFor && routines.length > 1 && (
+            <div className="grid grid-cols-2 gap-3">
+              {([-1, 1] as const).map((dir) => {
+                const i = routines.findIndex((r) => r.id === menuFor.id);
+                return (
+                  <Button key={dir} size="lg" disabled={i + dir < 0 || i + dir >= routines.length} onClick={() => void move(i, dir)} data-testid={dir < 0 ? 'routine-move-earlier' : 'routine-move-later'}>
+                    {dir < 0 ? 'Move earlier' : 'Move later'}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
           <Button
             size="lg"
             full
@@ -261,27 +297,102 @@ function FieldLabel({ children }: { children: string }) {
   return <div className="mb-1 mt-3 label">{children}</div>;
 }
 
-function UpIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 15l6-6 6 6" />
-    </svg>
-  );
-}
 
-function DownIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
 
 /** Moved here from the bottom navigation when the Food tab took its place. */
 function DumbbellIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
       <path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12" />
+    </svg>
+  );
+}
+
+/** One routine as a capsule: the days its most rested part has had, large, and its name. */
+function RoutineCapsule({ routine, rest, on, onPick }: { routine: Routine; rest: HomeRoutine | undefined; on: boolean; onPick: () => void }) {
+  const days = rest?.daysSince ?? null;
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onPick}
+      data-testid={`routine-pick-${routine.name}`}
+      className={`capsule relative isolate flex w-[76px] shrink-0 flex-col items-center overflow-hidden rounded-full px-1.5 pt-5 text-center ${on ? 'capsule-on h-44' : 'h-40'}`}
+    >
+      <span className={`fig ${on ? 'text-[2.25rem] text-fg' : 'text-[1.875rem] text-fg/85'}`}>{days ?? '–'}</span>
+      <span className="mt-1 text-[11px] text-muted">{days === null ? 'not yet' : days === 0 ? 'today' : days === 1 ? 'day' : 'days'}</span>
+      <span className={`mt-3 line-clamp-3 break-words text-[13px] leading-tight ${on ? 'text-fg' : 'text-fg/80'}`}>{routine.name}</span>
+    </button>
+  );
+}
+
+/**
+ * The routine picked, as an object (Arcone's station card): a strip of its lifts in the silver
+ * studio, its name in the serif, how rested it is, its time, lifts and sets, and what to do with it.
+ */
+function RoutineStation({
+  routine,
+  rest,
+  sets,
+  lifts,
+  active,
+  onMore,
+  onEdit,
+  onStart,
+}: {
+  routine: Routine;
+  rest: HomeRoutine | undefined;
+  sets: number;
+  lifts: number;
+  active: boolean;
+  onMore: () => void;
+  onEdit: () => void;
+  onStart: () => void;
+}) {
+  const shots = [...new Set(rest?.demos ?? [])].filter((d) => robotSrc(d)).slice(0, 3);
+  const facts = [routine.targetMinutes ? `${routine.targetMinutes} min` : null, `${lifts} ${lifts === 1 ? 'lift' : 'lifts'}`, `${sets} ${sets === 1 ? 'set' : 'sets'}`, routine.isLowerBody ? 'Lower body' : null].filter(
+    (f): f is string => f !== null,
+  );
+  return (
+    <Card framed className="mt-4 p-1.5 pb-4" data-testid="routine-station">
+      {shots.length > 0 && (
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: shots.length === 3 ? '1.3fr 1fr 1fr' : `repeat(${shots.length}, 1fr)` }}>
+          {shots.map((d) => (
+            <ExerciseHero key={d} demo={d} studio className="h-32 rounded-[1.125rem]" />
+          ))}
+        </div>
+      )}
+      <div className="px-3.5 pt-3.5">
+        <h2 className="serif break-words text-[2rem]">{routine.name}</h2>
+        {rest?.label && <div className="label mt-1">{rest.label}</div>}
+        <div className="num mt-3 flex flex-wrap gap-1.5">
+          {facts.map((f) => (
+            <span key={f} className="inline-flex h-9 items-center rounded-full px-3.5 text-[13.5px] text-fg/85 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_16%,transparent)]">
+              {f}
+            </span>
+          ))}
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <IconButton label="More" onClick={onMore} data-testid={`routine-more-${routine.name}`} className="h-14 w-14 text-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_22%,transparent)]">
+            <MoreIcon />
+          </IconButton>
+          <IconButton label="Edit" onClick={onEdit} data-testid={`routine-edit-${routine.name}`} className="h-14 w-14 text-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_22%,transparent)]">
+            <PencilIcon />
+          </IconButton>
+          <Button size="lg" variant="primary" icon={<ArrowIcon />} className="flex-1" disabled={!active && lifts === 0} onClick={onStart} data-testid={`routine-start-${routine.name}`}>
+            {active ? 'Resume' : 'Start'}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
     </svg>
   );
 }

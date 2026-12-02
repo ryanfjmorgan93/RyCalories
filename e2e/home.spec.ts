@@ -180,10 +180,11 @@ test.describe('routine cards', () => {
   test('never show an archived routine', async ({ page }) => {
     await bootWith(page, WED, SEEDS);
     await page.goto('/routines');
+    await page.getByTestId('routine-pick-Arms (Day 5)').click();
     await page.getByTestId('routine-more-Arms (Day 5)').click();
     await page.getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
-    await expect(page.getByTestId('routine-more-Arms (Day 5)')).toBeHidden();
+    await expect(page.getByTestId('routine-pick-Arms (Day 5)')).toBeHidden();
     await page.goto('/');
     await expect(page.locator('[data-testid^="routine-card-"]')).toHaveCount(4);
     await expect(page.getByTestId('routine-card-Arms (Day 5)')).toHaveCount(0);

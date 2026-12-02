@@ -164,6 +164,23 @@ objects:
 The open card's plan line is chips under the picture (`card-meta`), the count done last in the
 accent; the dots between them stay for a screen reader.
 
+**The Routines tab** (the same December, "routines is really boring"):
+
+- **Capsules** (Arcone's pumps; `.capsule`, `.capsule-on`): every routine, in the owner's order, a
+  tall pill with the days its most rested part has had (Home's own reading, `loadHomeRoutines`;
+  "not yet" when never trained, "today" at 0). The one picked is lit from below in the accent;
+  Home's lead is picked first.
+- **The station card** (Arcone's station): the picked routine as an object, a strip of up to three
+  of its lifts in the studio, its name in the serif, its rest line, chips for time, lifts, sets and
+  a lower-body day, and three actions: ⋯ (the order, as Move earlier and Move later, then
+  Duplicate and Delete), edit, and Start (Resume while a session is live).
+- **A routine** (Arcone's extras and its Total & Pay): the lead lift in the studio, each lift as a
+  card with its picture, plan and a sets stepper (1 to 12, saved at once, raising an "up to" as the
+  editor does; a tap opens the editor), then the plan in full as before.
+- **The library**: Used lately, the owner's own lifts done most recently as round studio chips,
+  and the muscle filter as tiles, each with its count in the scope and a robot from it; the tile
+  chosen is cream, as the chip was.
+
 ## 4. Components
 
 - **`Card`**: open by default (`.plate`): no fill, no border, no radius. It is pulled out by the

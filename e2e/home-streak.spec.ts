@@ -9,10 +9,12 @@ import { clickIfPresent, fresh } from './fresh';
 
 async function deleteRoutine(page: Page, name: string) {
   await page.goto('/routines');
+  // Picked by its capsule, then its menu on the card.
+  await page.getByTestId(`routine-pick-${name}`).click();
   await page.getByTestId(`routine-more-${name}`).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
-  await expect(page.getByTestId(`routine-more-${name}`)).toBeHidden();
+  await expect(page.getByTestId(`routine-pick-${name}`)).toBeHidden();
 }
 
 async function logSets(page: Page, exercise: string, weight: number, reps: number[]) {
