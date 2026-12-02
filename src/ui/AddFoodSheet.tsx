@@ -805,8 +805,9 @@ function UsualCard({ choice, on, onAdd }: { choice: FoodChoice; on: boolean; onA
         <span className="ml-1 text-[13px] tracking-normal text-muted">kcal</span>
       </div>
       <div className="mt-2 line-clamp-2 min-h-[2.5em] break-words text-[14.5px] leading-tight">{choice.name}</div>
-      <div className="num mt-1 truncate text-xs text-muted">
-        {item.portion} · {est}
+      <div className="num mt-1 truncate text-xs text-muted">{item.portion}</div>
+      <div className="num truncate text-xs text-muted">
+        {est}
         {fmtGrams(m.protein)} protein
       </div>
       <Segmented
