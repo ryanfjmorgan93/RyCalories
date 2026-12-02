@@ -15,6 +15,13 @@ export function clippedText(page: Page): Promise<string[]> {
     const found: string[] = [];
     const ctx = document.createElement('canvas').getContext('2d')!;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    // Every visible line's ink, to find text that runs into other text.
+    const inks: { what: string; layer: Element | null; top: number; left: number; bottom: number; right: number }[] = [];
+    // The fixed or sticky bar a piece of text rides in, or null for the page itself.
+    const layerOf = (el: Element) => {
+      for (let a: Element | null = el; a; a = a.parentElement) if (/fixed|sticky/.test(getComputedStyle(a).position)) return a;
+      return null;
+    };
     const clips = (el: Element) => {
       const boxes: { top: number; left: number; bottom: number; right: number; x: boolean; y: boolean }[] = [];
       for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
@@ -43,6 +50,27 @@ export function clippedText(page: Page): Promise<string[]> {
       ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const m = ctx.measureText(text);
       const what = `${text.slice(0, 50)} (${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 4).join('.')})`;
+      const layer = layerOf(el);
+      // Text kept only for a screen reader sits in a box clipped to a pixel: it is not on the screen.
+      const unseen = () => {
+        for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+          const r = a.getBoundingClientRect();
+          if ((r.width <= 2 || r.height <= 2) && /hidden|clip/.test(getComputedStyle(a).overflow)) return true;
+        }
+        return false;
+      };
+      if (cs.opacity !== '0' && !el.closest('[aria-hidden="true"] svg') && !unseen())
+        for (const r of lines) {
+          if (r.width <= 2 || r.height <= 2) continue;
+          // Only the part a scroll box or clip still shows: a list scrolled under a sheet's footer is not on screen.
+          let [left, right, top, bottom] = [r.left, r.right, r.top + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent, r.bottom - m.fontBoundingBoxDescent + m.actualBoundingBoxDescent];
+          for (let a: Element | null = el.parentElement; a && a !== document.body; a = a.parentElement) {
+            if (!/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflow)) continue;
+            const b = a.getBoundingClientRect();
+            [left, right, top, bottom] = [Math.max(left, b.left), Math.min(right, b.right), Math.max(top, b.top), Math.min(bottom, b.bottom)];
+          }
+          if (right - left > 1 && bottom - top > 1) inks.push({ what, layer, left, right, top, bottom });
+        }
       for (const box of clips(el)) {
         const cut = lines.find((r) => {
           const inkTop = r.top + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
@@ -73,6 +101,14 @@ export function clippedText(page: Page): Promise<string[]> {
       if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) found.push(`ellipsis: ${what}`);
       if (cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1) found.push(`clamped: ${what}`);
     }
+    // Two pieces of text whose ink overlaps, like tab labels running together on a narrow screen.
+    for (let i = 0; i < inks.length; i++)
+      for (let j = i + 1; j < inks.length; j++) {
+        const [a, b] = [inks[i]!, inks[j]!];
+        // Content scrolls under a fixed bar, and one bar covers another, by design: only text in the same layer is compared.
+        if (a.what === b.what || a.layer !== b.layer) continue;
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) found.push(`runs into ${b.what}: ${a.what}`);
+      }
     return [...new Set(found)];
   });
 }

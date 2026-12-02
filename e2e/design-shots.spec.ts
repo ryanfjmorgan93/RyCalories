@@ -177,6 +177,11 @@ test('capture every screen for a design session', async ({ page, browser, contex
   await page.goto('/food');
   await expect(page.getByTestId('calories-bar')).toContainText('kcal');
   await shot(page, 'food-day');
+  // The Fold's cover screen: the same day, folded, with nothing cut off or run together.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 344, height: 882 });
+  await expect.poll(() => clippedText(page), { message: 'text cut off on food-day at 344 px' }).toEqual([]);
+  await page.setViewportSize(size);
 
   // 03 Repeat a meal
   await page.getByTestId('repeat-meal').click();

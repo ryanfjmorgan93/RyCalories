@@ -158,7 +158,7 @@ export function FoodScreen() {
         {/* Add food never moves: nothing that comes and goes sits above it. Either side, the two
             quickest ways to it: repeat a meal (most food is repeat food) and a photo of the plate. */}
         <div className="mt-5 flex items-start gap-2">
-          <Labelled label="Repeat meal">
+          <Labelled label="Repeat">
             <IconButton label="Repeat a meal" onClick={() => setRepeatOpen(true)} data-testid="repeat-meal" className={ROUND}>
               <RepeatIcon />
             </IconButton>
@@ -201,8 +201,13 @@ export function FoodScreen() {
           <Row onClick={() => nav(`/food/new?date=${date}`)} title="Build a meal" subtitle="Name it and add its foods" right={<ChevronIcon />} testId="add-meal-button" />
           <Divider />
           <Row onClick={() => nav(`/food/recipes?date=${date}`)} title="Recipes" right={<ChevronIcon />} testId="recipes-button" />
+          {isToday && (
+            <>
+              <Divider />
+              <DietCheckRow />
+            </>
+          )}
         </Card>
-        {isToday && <DietCheckRow className="mt-3" />}
         <div className="h-8" />
       </div>
 

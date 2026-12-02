@@ -72,6 +72,10 @@ The owner does not check on device. Correctness has to come from the code and th
   own build (`npx playwright install chromium chromium-headless-shell`). The pinned sandbox binary
   is twelve major Chromium versions behind and local and CI disagreed on real tests because of it.
 - Pure domain logic first, with tests, before any UI that depends on it.
+- Every design shot runs `clippedText` (`e2e/clipped.ts`): text cut off by a clip, text over the
+  stroke of a ring it sits in (`data-text-ring`), and text running into other text in the same
+  layer. Food is also checked at 344 px, a Fold's cover screen. Each check was shown red on the bug
+  it guards (December 2026); keep it that way when changing it.
 
 ## Product rules that are part of correctness
 

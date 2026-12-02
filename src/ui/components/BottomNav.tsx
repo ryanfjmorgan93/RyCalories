@@ -36,7 +36,8 @@ export function BottomNav() {
                   <span className={isActive ? 'text-accent' : ''}>
                     <Icon />
                   </span>
-                  <span>{label}</span>
+                  {/* Under 380 px (a Fold's cover screen) five names run together: icons alone, names kept for a screen reader. */}
+                  <span className="max-[379px]:sr-only">{label}</span>
                 </>
               )}
             </NavLink>
