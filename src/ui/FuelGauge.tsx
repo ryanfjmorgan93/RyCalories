@@ -49,7 +49,7 @@ export function FuelGauge({ eaten, target }: { eaten: number; target: number }) 
 
   return (
     <div className="flex flex-col items-center">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-[14.5rem] max-w-full" role="img" aria-label={`${fmtKcal(eaten)} of ${fmtKcal(target)}`} data-testid="fuel-gauge" data-needle={g.needle.toFixed(3)} style={{ fontFamily: 'var(--font-sans)' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-[18rem] max-w-full" role="img" aria-label={`${fmtKcal(eaten)} of ${fmtKcal(target)}`} data-testid="fuel-gauge" data-needle={g.needle.toFixed(3)} style={{ fontFamily: 'var(--font-sans)' }}>
         <defs>
           <radialGradient id={`${id}face`} cx=".5" cy=".85" r=".9">
             <stop offset="0" stopColor="#1d1912" />
