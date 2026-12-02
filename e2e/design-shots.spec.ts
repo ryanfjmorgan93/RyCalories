@@ -210,6 +210,10 @@ test('capture every screen for a design session', async ({ page, browser, contex
   // 08 Progress
   await page.goto('/progress');
   await expect(page.getByTestId('avg-kcal')).toBeVisible();
+  // The lifts' robots load lazily: bring them on screen once, so the full-page shot has them.
+  const lifts = page.getByTestId('strength-card');
+  await lifts.scrollIntoViewIfNeeded();
+  await expect.poll(() => lifts.locator('img').evaluateAll((imgs) => imgs.length > 0 && imgs.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await shot(page, 'progress', { full: true });
 
   // 09 Live session

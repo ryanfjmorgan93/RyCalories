@@ -6,7 +6,7 @@
  */
 
 import { fmtDateKey } from './dates';
-import { MIN_SPAN_DAYS, loggedDaysNeeded, type Maintenance } from './energy';
+import { MIN_SPAN_DAYS, loggedDaysNeeded, type Balance, type Maintenance } from './energy';
 import { fmtNum, fmtSignedKg } from './format';
 
 /** "≈ 2,600 kcal a day". Null when the estimate is gated. */
@@ -71,4 +71,10 @@ export function maintenanceNeedsText(m: Maintenance): string | null {
   else if (m.weighInsEnd === 0) needs.push(`a weigh-in in the last ${weeks}`);
   else if (m.spanDays < MIN_SPAN_DAYS) needs.push(`weigh-ins at least ${MIN_SPAN_DAYS} days apart`);
   return needs.length > 0 ? `Still needs ${needs.join(', and ')}` : maintenanceGateText(m);
+}
+
+/** "210 kcal a day under": the gap between eaten and maintenance, said, never hidden at zero. */
+export function balanceText(b: Balance): string {
+  if (b.gap === 0) return 'Level with maintenance';
+  return `${fmtNum(Math.abs(b.gap))} kcal a day ${b.gap < 0 ? 'under' : 'over'}`;
 }

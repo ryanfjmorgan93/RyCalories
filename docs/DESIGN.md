@@ -199,6 +199,25 @@ accent; the dots between them stay for a screen reader.
   picked comes to (½, the usual, double, through `itemFromAmount`), and Add, which takes it back off
   on a second tap as the list's + does. The full list stays under them.
 
+**Progress** (the same December):
+
+- **Bodyweight**: the serif sentence first, then the chart in the silver studio, drawn in ink
+  (`.studio-ink` turns the same `LineChart` dark on silver; no second chart).
+- **Strength** (Arcone's achievements): a card a lift, the robot in a ring filled to the next badge
+  on its ladder, the latest e1RM and its change, the badge and what is left to it. Lifts with a
+  badge ladder lead; a tap opens the lift.
+- **Eating**: eaten against maintenance on a straight gauge in the studio (`BalanceGauge`), the
+  brass mark maintenance, the dark marker what was eaten, the gap said under it in the serif. The
+  gap is the two figures shown subtracted, so the three always add up; while maintenance is gated
+  there is no gauge, only the one fact that is missing. Then protein hit and days logged as rings,
+  and the two averages, each with its days.
+- **Weekly sets**: a pump a muscle, filled to the share of its target and lit (`.capsule-on`) once
+  it is met; no target, no fill.
+- **Training**: the sessions on a lit plate, the calendar under it on the card (the plate's light
+  would burn out a whole calendar). **Records**: chrome badges, the figure struck on them.
+- **A lift**: the robot in the studio, "e1RM 118 kg." and its change in the serif, then the next
+  badge in its ring.
+
 ## 4. Components
 
 - **`Card`**: open by default (`.plate`): no fill, no border, no radius. It is pulled out by the

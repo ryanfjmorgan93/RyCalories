@@ -148,6 +148,9 @@ test.describe('Progress: maintenance calories', () => {
     await expect(page.getByTestId('avg-kcal')).toHaveText('2,320 kcal');
 
     await expect(page.getByTestId('maintenance-kcal')).toHaveText(FIGURE);
+    // Eaten against maintenance, from the two figures shown: 2,400 − 2,550.
+    await expect(page.getByTestId('balance')).toHaveText('150 kcal a day under.');
+    await expect(page.getByTestId('balance-gauge')).toBeVisible();
     await expect(page.getByTestId('maintenance-basis')).toHaveText(
       `24 of 27 days logged · weigh-ins ${span(plusDays(from, 0), plusDays(from, 4))} (3) and ${span(plusDays(from, 23), plusDays(from, 27))} (3)`,
     );

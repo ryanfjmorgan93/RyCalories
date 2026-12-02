@@ -71,6 +71,16 @@ test.describe('Progress', () => {
     await expect(page.getByTestId('recent-prs')).toContainText('Romanian Deadlift (Barbell)');
     await expect(page.getByTestId('recent-prs')).toContainText('PR');
 
+    // The lift as a card, its ring to the next badge (110 kg lifted, 120 kg next); a tap opens the lift.
+    const rdl = page.getByTestId('strength-Romanian Deadlift (Barbell)');
+    await expect(rdl).toContainText('120 kg badge');
+    await expect(rdl).toContainText('10 kg to go');
+    await rdl.click();
+    await expect(page.getByRole('heading', { name: 'Romanian Deadlift (Barbell)' })).toBeVisible();
+    await expect(page.getByTestId('next-badge')).toContainText('120 kg Romanian Deadlift (Barbell)');
+    await expect(page.getByTestId('next-badge')).toContainText('10 kg to go');
+    await expect(page.getByTestId('lift-standing')).toContainText('e1RM');
+
     // Settings: a plates toggle persists across a reload (a real write, not a mocked one).
     await page.goto('/settings');
     await openAdvanced(page);

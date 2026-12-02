@@ -48,20 +48,26 @@ export function TargetBar({
  */
 export function TargetRing({ label, value, target, testId }: { label: string; value: number; target: number | null; testId: string }) {
   const over = target !== null && value > target;
-  const share = target && target > 0 ? Math.min(1, value / target) : 0;
-  const c = 2 * Math.PI * 46;
   return (
     <div data-testid={testId} className="relative grid h-[6.5rem] w-[6.5rem] shrink-0 place-items-center text-center">
-      <svg aria-hidden="true" viewBox="0 0 104 104" className="absolute inset-0 -rotate-90">
-        <circle cx="52" cy="52" r="46" fill="none" strokeWidth="4" className="stroke-fg/10" />
-        {share > 0 && <circle cx="52" cy="52" r="46" fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} className={over ? 'stroke-warn' : 'stroke-accent'} />}
-      </svg>
+      <RingArc share={target && target > 0 ? value / target : 0} over={over} />
       <span className="relative">
         <span className={`num block text-[1.25rem] font-light leading-none ${over ? 'text-warn' : ''}`}>{fmtGrams(value)}</span>
         {target !== null && <span className="num mt-1 block text-[11px] text-muted"> / {fmtGrams(target)}</span>}
         <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-fg/85">{label}</span>
       </span>
     </div>
+  );
+}
+
+/** A ring filled to `share` (0 to 1, more is a full ring), in the accent, or the warning colour when `over`. */
+export function RingArc({ share, over = false }: { share: number; over?: boolean }) {
+  const c = 2 * Math.PI * 46;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 104 104" className="absolute inset-0 -rotate-90">
+      <circle cx="52" cy="52" r="46" fill="none" strokeWidth="4" className="stroke-fg/10" />
+      {share > 0 && <circle cx="52" cy="52" r="46" fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * Math.min(1, share)} ${c}`} className={over ? 'stroke-warn' : 'stroke-accent'} />}
+    </svg>
   );
 }
 

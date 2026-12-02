@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { estimateMaintenance } from './energy';
-import { dateRangeText, maintenanceBasisText, maintenanceFigureText, maintenanceGateText, maintenanceNeedsText, maintenanceRateText } from './energyText';
+import { energyBalance, estimateMaintenance } from './energy';
+import { balanceText, dateRangeText, maintenanceBasisText, maintenanceFigureText, maintenanceGateText, maintenanceNeedsText, maintenanceRateText } from './energyText';
 import type { DayRecord } from './trends';
 import type { Bodyweight } from './types';
 
@@ -128,5 +128,31 @@ describe('everything the figure still needs', () => {
 
   it('names weigh-ins too close together', () => {
     expect(maintenanceNeedsText(estimateMaintenance(window(20), readings([1, 80], [14, 79.8])))).toBe('Still needs weigh-ins at least 14 days apart');
+  });
+});
+
+describe('eaten against maintenance', () => {
+  const m = estimateMaintenance(window(28, () => 2400), LOSS);
+
+  it('takes the gap from the two figures shown, so they add up, on a scale round both', () => {
+    const b = energyBalance(m)!;
+    expect(b.eaten).toBe(2400);
+    expect(b.maintenance).toBe(m.maintenanceKcal);
+    expect(b.gap).toBe(2400 - m.maintenanceKcal!);
+    expect(b.lo % 500).toBe(0);
+    expect(b.hi % 500).toBe(0);
+    expect(b.lo).toBeLessThanOrEqual(Math.min(b.eaten, b.maintenance) - 250);
+    expect(b.hi).toBeGreaterThanOrEqual(Math.max(b.eaten, b.maintenance) + 250);
+  });
+
+  it('says the gap in words, under, over, or level, never a tidy zero', () => {
+    const at = (gap: number) => ({ eaten: 2500 + gap, maintenance: 2500, gap, lo: 2000, hi: 3000 });
+    expect(balanceText(at(-210))).toBe('210 kcal a day under');
+    expect(balanceText(at(1350))).toBe('1,350 kcal a day over');
+    expect(balanceText(at(0))).toBe('Level with maintenance');
+  });
+
+  it('has nothing to draw while the figure is gated', () => {
+    expect(energyBalance(estimateMaintenance(window(10), LOSS))).toBeNull();
   });
 });

@@ -91,6 +91,11 @@ The owner does not check on device. Correctness has to come from the code and th
   are cards with a sets stepper, and the library's muscle filter is tiles (docs/DESIGN.md §3a).
   Food leads with the day's calories on a fuel gauge (`domain/fuelGauge.ts`, honest past the target),
   the macros as rings, and Add food offers the meal's usual foods as cards with a ½ / 1 / 2 portion.
+  Progress charts bodyweight in the studio, shows the lifts as cards with a ring to the next badge
+  (`ladders` in `domain/badges.ts`), eaten against maintenance on a straight gauge with the gap in
+  words (`energyBalance` in `domain/energy.ts`, taken from the two figures shown), weekly sets as
+  pumps, the calendar under a lit plate and records as chrome badges; a lift's page leads with its
+  e1RM and its next badge.
 - **The coach may speak first; nothing else lectures.** Since October 2026 (docs/adr/0002) the
   coach (Claude) speaks at defined moments (CONTEXT.md: Moment) like a good personal trainer:
   to the point, encouraging, the odd motivational line, now and then asking how the owner is

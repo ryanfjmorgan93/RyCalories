@@ -3,17 +3,21 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db } from '@/db/db';
 import { routineUsageForExercise, type RoutineUsage } from '@/db/exerciseDetailQueries';
+import { loadGame } from '@/db/gameQueries';
 import { bestsForExercise } from '@/db/recordsQueries';
 import { lastWorkingTopWeight, lockInRoutineExercise, unlockRoutineExercise, type HistoryEntry } from '@/db/repo';
+import type { Ladder } from '@/domain/badges';
 import { lockInBlocked } from '@/domain/engine';
-import { fmtDate, fmtDateLong, fmtKg, fmtNum, fmtSetsLine, fmtWeight, labelLine, targetLine } from '@/domain/format';
+import { fmtDate, fmtDateLong, fmtKg, fmtNum, fmtSetsLine, fmtSignedKg, fmtWeight, labelLine, targetLine } from '@/domain/format';
 import type { Bests } from '@/domain/records';
 import { countsForProgression, countsForRecords } from '@/domain/sets';
+import { e1rmChange } from '@/domain/strength';
 import type { Exercise, ExerciseKind, ProgressionDecision, ProgressionRule, RoutineExercise, SetLog } from '@/domain/types';
 import { Button } from '@/ui/components/Button';
 import { Card, Divider, EmptyState, Row, SectionTitle } from '@/ui/components/Card';
 import { Chip, Segmented } from '@/ui/components/Chip';
 import { LineChart, type ChartPoint } from '@/ui/components/LineChart';
+import { RingArc } from '@/ui/components/MacroBar';
 import { NumberField } from '@/ui/components/NumberField';
 import { Confirm, Sheet } from '@/ui/components/Sheet';
 import { toast } from '@/ui/components/Toast';
@@ -21,6 +25,7 @@ import { ChevronIcon, TopBar } from '@/ui/components/TopBar';
 import { robotSrc } from '@/ui/demoPicture';
 import { ExerciseDemo } from '@/ui/ExerciseDemo';
 import { ExerciseHero } from '@/ui/ExerciseHero';
+import { ChromeBadge } from '@/ui/GameMarks';
 import { useExerciseSeries } from '@/ui/hooks';
 
 const DECISIONS_CAP = 12;
@@ -43,6 +48,7 @@ export function ExerciseDetailScreen() {
   const series = useExerciseSeries(id);
   const history = series?.history;
   const bests = useLiveQuery(() => (id ? bestsForExercise(id) : undefined), [id]);
+  const game = useLiveQuery(() => loadGame(), []);
 
   const [lockRx, setLockRx] = useState<RoutineExercise | null>(null);
   const [unlockRx, setUnlockRx] = useState<RoutineExercise | null>(null);
@@ -100,6 +106,7 @@ export function ExerciseDetailScreen() {
         </div>
 
         {exercise.demo && <ExercisePicture demo={exercise.demo} name={exercise.name} videoUrl={exercise.videoUrl} />}
+        <LiftStanding e1rm={series?.e1rm ?? []} ladder={game?.ladders.find((l) => l.id === `lift:${exercise.id}`)} />
 
         <SectionTitle>In routines</SectionTitle>
         {usage.length === 0 && <EmptyState>Not in any routine</EmptyState>}
@@ -202,6 +209,40 @@ export function ExerciseDetailScreen() {
  * technique frames, steps and Video link wait behind "How to" (the robot is the picture; the line
  * drawings are instructions). Without one, the frames and steps show as they always have.
  */
+/**
+ * Where the lift stands (Progress → a lift, December 2026): the latest e1RM and its change, then,
+ * for a barbell lift, the next badge on its ladder in a ring filled to how far along its step it is.
+ */
+function LiftStanding({ e1rm, ladder }: { e1rm: ChartPoint[]; ladder: Ladder | undefined }) {
+  if (e1rm.length === 0) return null;
+  const change = e1rmChange(e1rm);
+  return (
+    <>
+      <div className="serif pt-5 text-[2rem]" data-testid="lift-standing">
+        <p>e1RM {fmtKg(Math.round(e1rm[e1rm.length - 1].y))}.</p>
+        {change && (
+          <p className="serif-quiet">
+            {fmtSignedKg(change.delta)} {change.covered ? 'in 4 weeks' : `since ${fmtDate(new Date(change.from).toISOString())}`}.
+          </p>
+        )}
+      </div>
+      {ladder?.next && (
+        <Card framed className="mt-4 flex items-center gap-4 p-4" data-testid="next-badge">
+          <div className="relative grid h-28 w-28 shrink-0 place-items-center">
+            <RingArc share={ladder.next.done} />
+            <ChromeBadge mark={ladder.next.chip} className="relative h-[4.75rem] w-16" />
+          </div>
+          <div className="min-w-0">
+            <div className="cap">Next badge</div>
+            <div className="mt-2 break-words text-[17px] leading-tight">{ladder.next.name}</div>
+            <div className="num mt-1.5 text-sm text-accent">{ladder.next.toGo}</div>
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}
+
 function ExercisePicture({ demo, name, videoUrl }: { demo: string; name: string; videoUrl?: string }) {
   const [howTo, setHowTo] = useState(false);
   const demoBlock = (
@@ -212,7 +253,9 @@ function ExercisePicture({ demo, name, videoUrl }: { demo: string; name: string;
   if (robotSrc(demo) === undefined) return demoBlock;
   return (
     <>
-      <ExerciseHero demo={demo} className="mt-3 aspect-[3/2] w-full rounded-card border border-glass-border" />
+      <Card framed className="mt-3 p-1.5">
+        <ExerciseHero demo={demo} studio className="aspect-[3/2] w-full rounded-[1.125rem]" />
+      </Card>
       {howTo ? (
         demoBlock
       ) : (

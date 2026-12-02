@@ -444,6 +444,23 @@
     z-index: -1;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--c-accent) 75%, transparent), color-mix(in srgb, var(--c-accent) 22%, transparent) 55%, transparent);
   }
+  /* A muscle's weekly sets as a pump (Progress): filled from the bottom to the share of its target. */
+  .pump-fill {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 34%, transparent), color-mix(in srgb, var(--c-accent) 12%, transparent));
+    border-top: 1.5px solid color-mix(in srgb, var(--c-accent) 85%, white);
+  }
+  .capsule-on .pump-fill {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 62%, white 8%), color-mix(in srgb, var(--c-accent) 28%, transparent));
+    border-top: 0;
+  }
+  /* A chart drawn on the silver studio: the same chart, its colours turned to ink. */
+  .studio-ink {
+    --c-fg: #2a2620;
+    --c-muted: #5c564b;
+    --c-line: rgba(42, 38, 32, 0.3);
+    --c-bg: #e6e2da;
+    --c-accent: #1c1914;
+  }
 
   /* A glass card that sits over a render: thinner, with a light blur so the robot shows through.
      The only scrolling surface allowed a backdrop-filter, and only a few are ever on screen. */

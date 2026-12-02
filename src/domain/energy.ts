@@ -192,3 +192,28 @@ export function estimateMaintenance(days: DayRecord[], readings: Bodyweight[], o
     rateAtIntakeKgPerWeek,
   };
 }
+
+/** Eaten against maintenance as Progress draws them: the figures as shown, and a scale round both. */
+export interface Balance {
+  /** The logged days' mean, to the kcal, as the rate line says it. */
+  eaten: number;
+  maintenance: number;
+  /** eaten - maintenance, from the two figures shown, so the three always add up. */
+  gap: number;
+  /** The scale: whole 500s at least 250 kcal beyond either figure. */
+  lo: number;
+  hi: number;
+}
+
+export function energyBalance(m: Maintenance): Balance | null {
+  if (m.maintenanceKcal === null || m.intakeAvg === null) return null;
+  const eaten = Math.round(m.intakeAvg);
+  const maintenance = m.maintenanceKcal;
+  return {
+    eaten,
+    maintenance,
+    gap: eaten - maintenance,
+    lo: Math.floor((Math.min(eaten, maintenance) - 250) / 500) * 500,
+    hi: Math.ceil((Math.max(eaten, maintenance) + 250) / 500) * 500,
+  };
+}
