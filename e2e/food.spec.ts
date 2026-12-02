@@ -157,7 +157,8 @@ test.describe('nutrition', () => {
     const needle = page.getByTestId('fuel-needle');
     await expect(needle).toHaveCSS('transition-duration', '0.9s');
     await expect.poll(() => needle.evaluate((el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); })).toBe(72);
-    await expect(page.getByTestId('calories-bar')).toContainText('950 kcal / 1,900 kcal');
+    // The figures on the dial's two pods, eaten and target.
+    await expect(page.getByTestId('calories-bar')).toHaveText('Calories Eaten950 kcal / Target1,900 kcal');
     await expect(page.getByTestId('protein-bar')).toContainText('40 g');
     await expect(page.getByTestId('photo-meal')).toBeVisible();
     await expect(page.getByTestId('repeat-meal')).toBeVisible();

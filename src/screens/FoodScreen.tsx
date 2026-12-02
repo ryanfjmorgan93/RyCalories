@@ -340,38 +340,30 @@ function DaySummary({ date, today }: { date: string; today: string }) {
         </HexPanel>
       )}
 
-      {/* The calories on a fuel gauge in the silver studio, the figures under it, then what is left. */}
-      <Card framed className="p-1.5">
-        {view?.calories ? (
-          <div className="studio flex flex-col items-center rounded-[1.125rem] px-4 pb-3 pt-4">
-            <FuelGauge eaten={eaten.kcal} target={view.calories.kcal} />
-            <div className="num mt-1 text-[13px] text-[#3a352c]" data-testid="calories-bar">
-              <span className="sr-only">Calories </span>
-              {fmtKcal(eaten.kcal)} / {fmtKcal(view.calories.kcal)}
-            </div>
-          </div>
-        ) : (
-          <div className="p-4">
-            <TargetBar label="Calories" value={eaten.kcal} target={null} unit="kcal" testId="calories-bar" />
-          </div>
-        )}
-        {/* What is left, as a sentence in the serif (v5): the calories, then the protein, quieter.
-            Over says over: a zero here would be the tidy lie the bars are written not to tell. */}
-        {view && (view.calories || view.proteinTarget !== null) && (
-          <div className="serif p-4 text-[2rem]">
-            {view.calories && (
-              <p>
-                <Left left={view.calories.kcal - eaten.kcal} text={fmtKcal} testId="remaining" />.
-              </p>
-            )}
-            {view.proteinTarget !== null && (
-              <p className="serif-quiet">
-                <Left left={view.proteinTarget - eaten.protein} text={(n) => `${fmtGrams(n)} of protein`} testId="protein-left" />.
-              </p>
-            )}
-          </div>
-        )}
-      </Card>
+      {/* The calories on the lit tachometer, its figures on its pods, then what is left. */}
+      {view?.calories ? (
+        <FuelGauge eaten={eaten.kcal} target={view.calories.kcal} />
+      ) : (
+        <Card framed className="p-4">
+          <TargetBar label="Calories" value={eaten.kcal} target={null} unit="kcal" testId="calories-bar" />
+        </Card>
+      )}
+      {/* What is left, as a sentence in the serif (v5): the calories, then the protein, quieter.
+          Over says over: a zero here would be the tidy lie the bars are written not to tell. */}
+      {view && (view.calories || view.proteinTarget !== null) && (
+        <div className="serif pt-4 text-[2rem]">
+          {view.calories && (
+            <p>
+              <Left left={view.calories.kcal - eaten.kcal} text={fmtKcal} testId="remaining" />.
+            </p>
+          )}
+          {view.proteinTarget !== null && (
+            <p className="serif-quiet">
+              <Left left={view.proteinTarget - eaten.protein} text={(n) => `${fmtGrams(n)} of protein`} testId="protein-left" />.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Carbs and fat have a target only once one is set; until then their ring is empty. */}
       <div className="mt-4 flex justify-around">
