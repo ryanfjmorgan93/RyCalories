@@ -56,6 +56,14 @@ claude.ai account offer against it, and searches GitHub for gaps. Here it runs i
 never installs anything, and ends with an `add for Iron: ...` line the owner takes to his PC, which
 security-scans the candidates and pushes the clean ones to this branch.
 
+Found by `/loadout`, scanned on the owner's PC and added at his request in December 2026 (all MIT):
+`capacitor-performance`, `safe-area-handling` and `capacitor-accessibility` (Cap-go/capacitor-skills
+at e82217b, licence `CAPGO-CAPACITOR-SKILLS-LICENSE`), `gamification` (firzus/agent-skills at
+26809a3, `FIRZUS-AGENT-SKILLS-LICENSE`) and `perf-web-optimization` (tech-leads-club/agent-skills at
+4d424cb, `TECH-LEADS-CLUB-AGENT-SKILLS-LICENSE`). Parts of the Capacitor ones describe Capacitor 8
+and 9 (the SystemBars plugin, UIScene); this app is on 7, so check the installed version before
+following version-specific advice. Where they differ from this file, this file wins.
+
 ## Verification
 
 The owner does not check on device. Correctness has to come from the code and the tests.
