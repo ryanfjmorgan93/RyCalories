@@ -46,7 +46,9 @@ Unslop (heydamir/unslop at 97daa3e, CC BY 4.0, licence in `.claude/skills/UNSLOP
 by hand at the owner's request in November 2026: `/unslop` finds and fixes what makes a screen look
 AI-made. Where it differs from this file or docs/DESIGN.md, they win: the owner's own look stays,
 including the uppercase brass labels and the hexagons it would otherwise flag, and building is still
-the Ponytail way.
+the Ponytail way. **Every screen built or changed gets an unslop pass before it ships** (the owner
+asked, December 2026): a screenshot audited against its `references/signs.md`, fixed in polish mode
+inside the owner's look, and what was found said in the reply.
 
 ## Verification
 

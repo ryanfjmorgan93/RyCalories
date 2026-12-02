@@ -358,7 +358,7 @@ function DaySummary({ date, today }: { date: string; today: string }) {
         {/* What is left, as a sentence in the serif (v5): the calories, then the protein, quieter.
             Over says over: a zero here would be the tidy lie the bars are written not to tell. */}
         {view && (view.calories || view.proteinTarget !== null) && (
-          <div className="serif px-3.5 pb-4 pt-3.5 text-[2rem]">
+          <div className="serif p-4 text-[2rem]">
             {view.calories && (
               <p>
                 <Left left={view.calories.kcal - eaten.kcal} text={fmtKcal} testId="remaining" />.

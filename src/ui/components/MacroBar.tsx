@@ -59,7 +59,7 @@ export function TargetRing({ label, value, target, testId }: { label: string; va
       <span className="relative">
         <span className={`num block text-[1.25rem] font-light leading-none ${over ? 'text-warn' : ''}`}>{fmtGrams(value)}</span>
         {target !== null && <span className="num mt-1 block text-[11px] text-muted"> / {fmtGrams(target)}</span>}
-        <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.14em] text-fg/85">{label}</span>
+        <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-fg/85">{label}</span>
       </span>
     </div>
   );

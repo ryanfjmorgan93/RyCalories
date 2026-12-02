@@ -776,7 +776,7 @@ function MissedStep({
 /** One way to add food as a tile: its name, a big quiet glyph, and what it reads in a small pill. */
 function WayTile({ label, hint, icon, onClick, disabled, testId }: { label: string; hint: string; icon: ReactNode; onClick: () => void; disabled?: boolean; testId: string }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} data-testid={testId} className="capsule relative flex h-24 flex-col justify-between overflow-hidden rounded-card p-3.5 text-left active:brightness-125 disabled:opacity-40">
+    <button type="button" disabled={disabled} onClick={onClick} data-testid={testId} className="capsule relative flex h-24 flex-col justify-between overflow-hidden rounded-card p-4 text-left active:brightness-125 disabled:opacity-40">
       <span aria-hidden="true" className="absolute right-3 top-3 text-fg/25">
         {icon}
       </span>
@@ -804,14 +804,14 @@ function UsualCard({ choice, on, onAdd }: { choice: FoodChoice; on: boolean; onA
         {fmtNum(Math.round(m.kcal))}
         <span className="ml-1 text-[13px] tracking-normal text-muted">kcal</span>
       </div>
-      <div className="mt-2 line-clamp-2 min-h-[2.5em] break-words text-[14.5px] leading-tight">{choice.name}</div>
+      <div className="mt-2 line-clamp-2 min-h-[2.5em] break-words text-[15px] leading-tight">{choice.name}</div>
       <div className="num mt-1 truncate text-xs text-muted">{item.portion}</div>
       <div className="num truncate text-xs text-muted">
         {est}
         {fmtGrams(m.protein)} protein
       </div>
       <Segmented
-        className="mt-2.5"
+        className="mt-3"
         value={factor}
         onChange={setFactor}
         options={[
