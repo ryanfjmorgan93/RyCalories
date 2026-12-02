@@ -153,6 +153,10 @@ test.describe('nutrition', () => {
     await page.goto('/food');
     // 950 of the 1,900 target is half of it; the dial runs to a quarter past the target, so 0.4 of the sweep.
     await expect(page.getByTestId('fuel-gauge')).toHaveAttribute('data-needle', '0.400');
+    // It glides there: a transition on the needle's turn, coming to rest at the reading (0.4 of 180°).
+    const needle = page.getByTestId('fuel-needle');
+    await expect(needle).toHaveCSS('transition-duration', '0.9s');
+    await expect.poll(() => needle.evaluate((el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); })).toBe(72);
     await expect(page.getByTestId('calories-bar')).toContainText('950 kcal / 1,900 kcal');
     await expect(page.getByTestId('protein-bar')).toContainText('40 g');
     await expect(page.getByTestId('photo-meal')).toBeVisible();

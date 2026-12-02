@@ -3,7 +3,7 @@ import { logItemsToSlot, undoLoggedItems, type NewMealItem } from '@/db/foodRepo
 import { wipeAll } from '@/db/repo';
 import { toDateKey } from '@/domain/dates';
 import { fromPer100 } from '@/domain/food';
-import { clearMealMoment, freshMoment, noteMealLogged, SHOWN_MS, takeMealMoment, useMealMoment } from './mealMoment';
+import { clearMealMoment, holdMealMoment, freshMoment, noteMealLogged, SHOWN_MS, takeMealMoment, useMealMoment } from './mealMoment';
 
 const TODAY = toDateKey();
 
@@ -68,6 +68,34 @@ describe('noting a meal', () => {
     await undoLoggedItems(logged);
     await vi.waitFor(() => expect(useMealMoment.getState().pending).toBe(false));
     expect(useMealMoment.getState().moment).toBeNull();
+  });
+
+  it('waits while Add food is open, then speaks on the whole meal: the gammon and the rice', async () => {
+    const release = holdMealMoment();
+    const gammon = await logItemsToSlot(TODAY, 'lunch', [item('Gammon', 150)]);
+    noteMealLogged({ mealId: gammon.mealId, itemIds: gammon.itemIds, settleMs: 30 });
+    // Far past the settle time, and still nothing: the sheet is open, more may be coming.
+    await new Promise((r) => setTimeout(r, 150));
+    expect(useMealMoment.getState().moment).toBeNull();
+    expect(useMealMoment.getState().pending).toBe(true);
+    const rice = await logItemsToSlot(TODAY, 'lunch', [item('Rice', 200)]);
+    noteMealLogged({ mealId: rice.mealId, itemIds: rice.itemIds, settleMs: 30 });
+    release();
+    release(); // twice is harmless: it must not let a second open sheet's hold go too
+    await vi.waitFor(() => expect(useMealMoment.getState().moment?.mealId).toBe(rice.mealId));
+    const facts = JSON.stringify(useMealMoment.getState().moment!.facts);
+    expect(facts).toContain('Gammon');
+    expect(facts).toContain('Rice');
+  });
+
+  it('pauses a wait already running when Add food opens again, and starts it afresh on close', async () => {
+    const logged = await logItemsToSlot(TODAY, 'snack', [item('Biscuit', 30)]);
+    noteMealLogged({ mealId: logged.mealId, itemIds: logged.itemIds, settleMs: 60 });
+    const release = holdMealMoment();
+    await new Promise((r) => setTimeout(r, 150));
+    expect(useMealMoment.getState().moment).toBeNull();
+    release();
+    await vi.waitFor(() => expect(useMealMoment.getState().moment?.mealId).toBe(logged.mealId));
   });
 
   it('is dropped by clearing, which also stops a comment still waiting', async () => {

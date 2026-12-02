@@ -488,15 +488,24 @@ test.describe('the coach on the Food screen', () => {
     await page.getByTestId('result-Eggs, chicken, whole, raw').click();
     await page.getByTestId('amount-egg-2').click();
     await expect(page.getByTestId('calories-bar')).toContainText('131 kcal');
+    // The coach's wait starts only once the sheet is gone.
+    await expect(page.getByTestId('add-food-sheet')).toHaveCount(0);
+  }
+
+  /** Past the coach's wait (SETTLE_MS, 30 s) on the page's clock. */
+  async function pastTheWait(page: Page): Promise<void> {
+    await page.clock.fastForward('00:31');
   }
 
   test('a meal logged any way gets a comment under the summary, from the meal and the day so far', async ({ page }) => {
     const claude = await mockClaude(page, { moment: 'Two eggs is a good start. Add a green next time to round out the plate.' });
+    await page.clock.install();
     await page.goto('/food');
     await logAnEgg(page);
 
-    // The comment waits out the Undo window, then arrives.
-    await expect(page.getByTestId('coach-line-meal')).toHaveText('Two eggs is a good start. Add a green next time to round out the plate.', { timeout: 25_000 });
+    // The comment waits out the coach's wait, then arrives.
+    await pastTheWait(page);
+    await expect(page.getByTestId('coach-line-meal')).toHaveText('Two eggs is a good start. Add a green next time to round out the plate.');
     expect(claude.of('moment')).toHaveLength(1);
     const asked = claude.of('moment')[0]!.body;
     expect(asked.model).toBe('claude-sonnet-5-5');
@@ -513,23 +522,51 @@ test.describe('the coach on the Food screen', () => {
     expect(line!.y).toBeLessThan(strip!.y);
   });
 
+  test('waits while the meal is still being added, then reads all of it', async ({ page }) => {
+    const claude = await mockClaude(page, { moment: 'A solid dinner.' });
+    await page.clock.install();
+    await page.goto('/food');
+    await logAnEgg(page);
+
+    // Back for the rest of dinner: however long that takes, the eggs are not remarked on alone.
+    await page.getByTestId('add-food-button').click();
+    await page.getByTestId('slot-dinner').click();
+    await page.clock.fastForward('02:00');
+    await page.waitForTimeout(2000);
+    expect(claude.of('moment')).toHaveLength(0);
+    await page.getByTestId('quick-Eggs, chicken, whole, raw').click();
+    await expect(page.getByTestId('calories-bar')).toContainText('262 kcal');
+    await page.getByTestId('add-food-done').click();
+    await expect(page.getByTestId('add-food-sheet')).toHaveCount(0);
+
+    await pastTheWait(page);
+    await expect(page.getByTestId('coach-line-meal')).toHaveText('A solid dinner.');
+    expect(claude.of('moment')).toHaveLength(1);
+    expect(String(claude.of('moment')[0]!.body.messages[0].content)).toContain('meal kcal: 262');
+  });
+
   test('food taken back out inside the window gets no comment, and the coach is not even asked', async ({ page }) => {
     const claude = await mockClaude(page, { moment: 'Nice.' });
+    await page.clock.install();
     await page.goto('/food');
     await logAnEgg(page);
     await page.getByTestId('toast-action').click();
     await expect(page.getByText('Nothing logged today')).toBeVisible();
 
-    await page.waitForTimeout(10_000);
+    await pastTheWait(page);
+    // Real time for a read and a request that should never come.
+    await page.waitForTimeout(2000);
     await expect(page.getByTestId('coach-line-meal')).toHaveCount(0);
     expect(claude.of('moment')).toHaveLength(0);
   });
 
   test('a silent coach leaves no gap', async ({ page }) => {
     const claude = await mockClaude(page, { moment: '' });
+    await page.clock.install();
     await page.goto('/food');
     await logAnEgg(page);
-    await expect.poll(() => claude.of('moment').length, { timeout: 25_000 }).toBe(1);
+    await pastTheWait(page);
+    await expect.poll(() => claude.of('moment').length).toBe(1);
     await expect(page.getByTestId('coach-line-meal')).toHaveCount(0);
   });
 

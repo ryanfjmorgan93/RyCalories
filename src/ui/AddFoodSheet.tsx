@@ -4,6 +4,7 @@ import { macrosOf } from '@/domain/food';
 import { fmtDayKey, fmtGrams, fmtKcal, fmtNum } from '@/domain/format';
 import { addDays } from '@/domain/dates';
 import { memoryKey, normalise } from '@/domain/foodMemory';
+import { holdMealMoment } from '@/state/mealMoment';
 import {
   amountPlan,
   choiceFromLabel,
@@ -127,6 +128,8 @@ export function AddFoodSheet({
   const usualCards = useMemo(() => mealFoods.filter((c) => usualAmount(c) !== null).slice(0, 6), [mealFoods]);
 
   const ctx: AddFoodContext = { date, slot };
+  // While the sheet is open the coach waits, so it never comments on half a meal.
+  useEffect(() => holdMealMoment(), []);
 
   /** Log one item to the day and say so. The sheet closes whether or not the toast is reached. */
   const log = async (item: NewMealItem) => {

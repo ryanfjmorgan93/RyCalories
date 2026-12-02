@@ -26,8 +26,12 @@ export interface MealMoment {
   facts: FoodFacts;
 }
 
-/** How long to wait before commenting: the Undo window, so a meal taken straight back out is never remarked on. */
-export const SETTLE_MS = 8000;
+/**
+ * How long the food must hold still before the coach comments: past the Undo window, and long
+ * enough to open Add food again for the next part of the meal (the sheet closes after each amount
+ * picked), so the gammon is never remarked on before the rice is in.
+ */
+export const SETTLE_MS = 30_000;
 /** How long a meal moment stays on the Food screen. */
 export const SHOWN_MS = 20 * 60 * 1000;
 
@@ -40,6 +44,25 @@ interface MealMomentState {
 export const useMealMoment = create<MealMomentState>(() => ({ moment: null, pending: false }));
 
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The last food noted, still to be commented on. */
+let last: { mealId: string; itemIds?: readonly string[]; settleMs?: number } | null = null;
+/** Add food sheets open right now: while any is, the coach waits. */
+let holds = 0;
+
+/** (Re)start the wait for the last food noted, unless food is still being added. */
+function schedule(): void {
+  if (timer !== undefined) clearTimeout(timer);
+  timer = undefined;
+  const opts = last;
+  if (!opts || holds > 0) return;
+  timer = setTimeout(() => {
+    timer = undefined;
+    last = null;
+    takeMealMoment(opts.mealId, opts.itemIds)
+      .then((moment) => useMealMoment.setState(moment ? { moment, pending: false } : { pending: false }))
+      .catch(() => useMealMoment.setState({ pending: false }));
+  }, opts.settleMs ?? SETTLE_MS);
+}
 
 /** The moment, if it is still fresh. */
 export function freshMoment(moment: MealMoment | null, now: number = Date.now()): MealMoment | null {
@@ -62,19 +85,31 @@ export async function takeMealMoment(mealId: string, itemIds?: readonly string[]
  * breakfast) are one comment, on the last. Never throws.
  */
 export function noteMealLogged(opts: { mealId: string; itemIds?: readonly string[]; settleMs?: number }): void {
-  if (timer !== undefined) clearTimeout(timer);
+  last = opts;
   useMealMoment.setState({ pending: true });
-  timer = setTimeout(() => {
-    timer = undefined;
-    takeMealMoment(opts.mealId, opts.itemIds)
-      .then((moment) => useMealMoment.setState(moment ? { moment, pending: false } : { pending: false }))
-      .catch(() => useMealMoment.setState({ pending: false }));
-  }, opts.settleMs ?? SETTLE_MS);
+  schedule();
+}
+
+/**
+ * Food is being added (an Add food sheet is open): the coach waits until every hold is let go, then
+ * the settle time, so it reads the whole meal. Returns the release; calling it twice is harmless.
+ */
+export function holdMealMoment(): () => void {
+  holds += 1;
+  schedule();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds -= 1;
+    schedule();
+  };
 }
 
 /** Forget the moment and any comment still waiting: the food it was about has been taken back out. */
 export function clearMealMoment(): void {
   if (timer !== undefined) clearTimeout(timer);
   timer = undefined;
+  last = null;
   useMealMoment.setState({ moment: null, pending: false });
 }
