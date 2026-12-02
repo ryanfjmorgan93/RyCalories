@@ -6,7 +6,9 @@ import { addExtraExercise, discardSession } from '@/db/repo';
 import { mergeStableSlots } from '@/domain/mergeStableSlots';
 import { effectiveRx } from '@/domain/planOverride';
 import { isStaleSession, startedHoursAgoLabel } from '@/domain/session';
+import { fmtNum } from '@/domain/format';
 import { countsForProgression } from '@/domain/sets';
+import { countedSets, sessionVolume } from '@/domain/volume';
 import type { Exercise, SetLog } from '@/domain/types';
 import { useSessionDraft } from '@/state/sessionDraft';
 import { useTimer } from '@/state/timer';
@@ -241,6 +243,12 @@ export function LiveSessionScreen() {
     );
   }
 
+  // Arcone's progress dots: every lift not skipped, the one in play long, the finished ones lit.
+  const lifts = slots.filter((s) => !(s.rx && skipped.has(s.rx.id)));
+  const liftNo = lifts.findIndex((s) => s.key === currentKey);
+  const liftsDone = lifts.filter((s) => isSlotComplete(s.key)).length;
+  const setsDone = lifts.reduce((n, s) => n + countedSets(setsBySlot.get(s.key) ?? []), 0);
+
   const requiredUndone = slots.filter((s) => !s.optional && s.rx && !skipped.has(s.rx.id) && (setsBySlot.get(s.key) ?? []).length === 0);
   const totalSets = (sets ?? []).length;
 
@@ -257,6 +265,16 @@ export function LiveSessionScreen() {
         settings={settings}
         onFinish={finish}
       />
+      {lifts.length > 1 && (
+        <div className="flex items-center justify-between gap-3 px-4 pt-3" data-testid="lift-dots">
+          <div aria-hidden="true" className="flex flex-wrap items-center gap-1.5">
+            {lifts.map((s) => (
+              <span key={s.key} className={`h-2 rounded-full ${s.key === currentKey ? 'w-6 bg-fg' : isSlotComplete(s.key) ? 'w-2 bg-accent' : 'w-2 bg-fg/15'}`} />
+            ))}
+          </div>
+          <span className="label num shrink-0">{liftNo >= 0 ? `Lift ${liftNo + 1} of ${lifts.length}` : `${liftsDone} of ${lifts.length} lifts done`}</span>
+        </div>
+      )}
       {isStaleSession(session.startedAt, now) && (
         <div className="px-3 pt-3">
           <Card framed className="flex items-center gap-3 px-4 py-3" data-testid="stale-session">
@@ -351,6 +369,25 @@ export function LiveSessionScreen() {
           {allDone && (
             <div data-fold-entry data-focused={focusedGroupKey === null} className="pt-3">
               <AllDoneCard doneSets={doneSets} skippedCount={skippedCount} onFinish={finish} />
+            </div>
+          )}
+
+          {/* Arcone's Total & Pay: what the session has come to so far, the summary's own sums. */}
+          {totalSets > 0 && (
+            <div className="mt-5 px-1" data-testid="session-tally">
+              <div className="cap">So far</div>
+              <dl className="mt-1">
+                <div className="flex min-h-11 items-center justify-between border-b border-line">
+                  <dt>Sets</dt>
+                  <dd className="num text-muted">
+                    {setsDone} of {doneSets}
+                  </dd>
+                </div>
+                <div className="flex min-h-11 items-center justify-between">
+                  <dt>Lifted</dt>
+                  <dd className="num text-muted">{fmtNum(Math.round(sessionVolume(sets ?? [])))} kg</dd>
+                </div>
+              </dl>
             </div>
           )}
 

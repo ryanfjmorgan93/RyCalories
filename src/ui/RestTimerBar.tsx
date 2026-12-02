@@ -8,14 +8,9 @@ import { shouldNotifyRestEnd } from '@/domain/rest';
 import { CoachLine } from './CoachLine';
 import { useNow, useSessionDock, useSettings } from './hooks';
 
-// The draining ring: same geometry as the approved mockup (r=20 on a 48×48 viewBox), so the
-// circumference below is that circle's, not a made-up number.
-const RING_R = 20;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_R;
-
 /**
  * Rest timer pinned to the bottom of every screen while a rest is running: a floating glass pill
- * with a draining ring, ±15 s and Skip, per the approved mockup. Remaining time is derived from
+ * with a lit capsule that drains (Arcone's pump, December 2026), ±15 s and Skip. Remaining time is derived from
  * the stored deadline, so it survives reloads and backgrounding.
  *
  * Colours, blur and radii come from the token layer (`src/index.css`): the shared `.glass-fixed`
@@ -57,7 +52,6 @@ export function RestTimerBar() {
   if (!active) return null;
   const done = remaining <= 0;
   const frac = totalSec > 0 ? Math.max(0, Math.min(1, remaining / totalSec)) : 0;
-  const ringOffset = RING_CIRCUMFERENCE * (1 - frac);
   const tint = done ? 'var(--c-done)' : 'var(--c-rest)';
 
   return (
@@ -82,22 +76,10 @@ export function RestTimerBar() {
       >
         {!done && (
           <>
-            <svg width="48" height="48" viewBox="0 0 48 48" className="shrink-0" aria-hidden="true">
-              <circle cx="24" cy="24" r={RING_R} fill="none" stroke="currentColor" strokeWidth="4" opacity="0.2" />
-              <circle
-                cx="24"
-                cy="24"
-                r={RING_R}
-                fill="none"
-                stroke="var(--c-accent)"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={ringOffset}
-                transform="rotate(-90 24 24)"
-                style={{ transition: 'stroke-dashoffset 250ms linear' }}
-              />
-            </svg>
+            {/* Arcone's pump: a lit capsule that drains as the rest runs down. */}
+            <div aria-hidden="true" className="capsule capsule-on relative isolate ml-1 h-14 w-7 shrink-0 overflow-hidden rounded-full">
+              <div className="pump-fill absolute inset-0 origin-bottom" style={{ transform: `scaleY(${frac})`, transition: 'transform 250ms linear' }} />
+            </div>
             <div className="min-w-0 flex-1">
               <div className="break-words text-xs font-medium leading-tight opacity-80">{label || 'Rest'}</div>
               <div className="fig mt-0.5 text-4xl !font-normal">{fmtDuration(remaining)}</div>
@@ -106,7 +88,7 @@ export function RestTimerBar() {
               type="button"
               aria-label="15 seconds less"
               onClick={() => add(-15)}
-              className="h-11 min-w-11 rounded-full bg-fg/10 px-3 text-base font-semibold active:brightness-90"
+              className="num h-11 min-w-11 rounded-full px-2 text-base shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_20%,transparent)] active:bg-fg/10"
             >
               −15
             </button>
@@ -114,11 +96,11 @@ export function RestTimerBar() {
               type="button"
               aria-label="15 seconds more"
               onClick={() => add(15)}
-              className="h-11 min-w-11 rounded-full bg-fg/10 px-3 text-base font-semibold active:brightness-90"
+              className="num h-11 min-w-11 rounded-full px-2 text-base shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_20%,transparent)] active:bg-fg/10"
             >
               +15
             </button>
-            <button type="button" onClick={skip} className="h-11 rounded-full bg-fg/10 px-4 text-base font-semibold active:brightness-90">
+            <button type="button" onClick={skip} className="h-11 rounded-full px-4 text-base shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_20%,transparent)] active:bg-fg/10">
               Skip
             </button>
           </>

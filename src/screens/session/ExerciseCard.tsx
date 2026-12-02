@@ -632,13 +632,20 @@ export function ExerciseCard({
     return (
       <div ref={ref} className="pt-3" data-current={isCurrent ? 'true' : undefined}>
         <Card framed className={`overflow-hidden ${isCurrent ? 'border-accent shadow-[0_0_0_1px_var(--c-accent)]' : ''} ${dimmed ? 'opacity-60' : ''}`} data-testid={testId} data-current={isCurrent ? 'true' : undefined}>
-          <button type="button" onClick={withToggleFocus(onToggleGroupExpand)} aria-expanded={false} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-surface-2">
-            <div className="min-w-0 flex-1">
+          <button type="button" onClick={withToggleFocus(onToggleGroupExpand)} aria-expanded={false} className="flex w-full items-center gap-3 py-1.5 pl-1.5 pr-4 text-left active:bg-surface-2">
+            {/* A lift to come as Arcone's Extras card: its render in the studio, its plan, its sets as bars. */}
+            <ExerciseHero demo={exercise.demo} studio className="h-16 w-16 shrink-0 rounded-[1.125rem]" />
+            <div className="min-w-0 flex-1 py-1.5">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="break-words text-lg font-normal leading-tight tracking-[-0.01em]">{exercise.name}</h2>
                 {chips}
               </div>
               <div className="mt-0.5 break-words text-sm text-muted">{subtitle}</div>
+              <div aria-hidden="true" className="mt-2 flex gap-1" data-testid="set-bars">
+                {Array.from({ length: target }, (_, i) => (
+                  <span key={i} className={`h-1 flex-1 rounded-full ${i < countedDone ? 'bg-accent' : 'bg-fg/12'}`} />
+                ))}
+              </div>
             </div>
             <span className="shrink-0 text-dim">
               <ChevronIcon />
@@ -707,6 +714,7 @@ export function ExerciseCard({
             onEditSet={setEditing}
             prIndices={prIndices}
             plateLine={plateLineInfo}
+            weightStep={inc}
           />
         </div>
 

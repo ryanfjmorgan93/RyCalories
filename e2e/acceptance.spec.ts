@@ -69,7 +69,7 @@ test.describe('Phase 1 acceptance', () => {
     await card.getByTestId('weight-input').fill('110');
     await card.getByTestId('reps-input').fill('8');
     await card.getByTestId('set-done').click();
-    await expect(card.locator('button:has(span.num.w-7)')).toHaveCount(5);
+    await expect(card.getByTestId('logged-row')).toHaveCount(5);
 
     await finishToSummary(page);
 

@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fmtNum, fmtSetsLine } from '@/domain/format';
 import type { Exercise, SetLog } from '@/domain/types';
-import type { LoggedRow, PendingRow, PlanRow } from '@/domain/setTable';
-import { CheckIcon } from '@/ui/components/TopBar';
+import type { PendingRow, PlanRow } from '@/domain/setTable';
+import { Button } from '@/ui/components/Button';
+import { stepValue } from '@/ui/components/NumberField';
+import { CheckIcon, PlusIcon, TickIcon } from '@/ui/components/TopBar';
 import type { Draft } from './types';
-
-/** Grid columns shared by the header and every row, so values line up regardless of row kind. */
-function columns(kind: Exercise['kind']): string {
-  return kind === 'timed' ? '28px minmax(0,1fr) 4.75rem 2.875rem' : '28px minmax(0,1fr) 4.75rem 3.75rem 2.875rem';
-}
-const VALUE_SPAN = { gridColumn: '3 / -2' } as const;
 
 /** "100 × 8" / "56 kg · 40 m" / "45 s" for a not-yet-logged ghost, from its raw fields. */
 function ghostLabel(kind: Exercise['kind'], weight: number | null, reps: number | null, distanceM: number | null, seconds: number | null): string {
@@ -39,8 +35,15 @@ export interface SetTableProps {
   /** Positions (within `rows`'s logged order) that are a real personal record. */
   prIndices: Set<number>;
   plateLine?: { label: string; onOpen: () => void } | null;
+  /** What the kg stepper moves by: the lift's own increment. */
+  weightStep: number;
 }
 
+/**
+ * The sets of the lift in play (the Arcone workout, December 2026): every set as a pill (done ones
+ * show what was lifted and open for an edit, the one in play is cream, the rest are their number),
+ * then the set in play as stepper cards, Arcone's Extras, and one cream button that logs it.
+ */
 export function SetTable({
   rows,
   kind,
@@ -54,115 +57,73 @@ export function SetTable({
   onEditSet,
   prIndices,
   plateLine,
+  weightStep,
 }: SetTableProps) {
-  const cols = columns(kind);
   let loggedI = 0;
+  const live = rows.find((r): r is PendingRow => r.kind !== 'logged' && r.status === 'next');
 
   return (
-    <div className="flex flex-col gap-1" role="group" aria-label={`${exerciseName} sets`}>
-      <div aria-hidden="true" className="label grid items-center gap-1.5 border-b border-line px-1 pb-1.5 !text-dim" style={{ gridTemplateColumns: cols }}>
-        <span className="text-center">Set</span>
-        <span>Previous</span>
-        {kind === 'timed' ? (
-          <span className="text-center">Seconds</span>
-        ) : (
-          <>
-            <span className="text-center">kg</span>
-            <span className="text-center">{kind === 'carry' ? 'm' : 'Reps'}</span>
-          </>
-        )}
-        <span />
+    <div className="flex flex-col gap-3" role="group" aria-label={`${exerciseName} sets`}>
+      <div className="flex flex-wrap gap-2">
+        {rows.map((row) => {
+          if (row.kind === 'logged') {
+            const isRecord = prIndices.has(loggedI++);
+            return (
+              <button
+                key={row.set.id}
+                type="button"
+                onClick={() => onEditSet(row.set)}
+                data-testid="logged-row"
+                className={`num inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-[15px] active:brightness-90 ${isRecord ? 'bg-record/12 text-record shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-record)_45%,transparent)]' : 'bg-accent/12 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-accent)_40%,transparent)]'}`}
+              >
+                {typeof row.badge === 'number' ? <CheckIcon size={16} /> : <span className="font-medium">{row.badge}</span>}
+                {fmtSetsLine([row.set], kind)}
+                {isRecord && (
+                  <span data-testid="pr-chip" aria-label="Record">
+                    <RecordMedal />
+                  </span>
+                )}
+              </button>
+            );
+          }
+          const n = row.position + 1;
+          if (row === live) {
+            return (
+              <span key="live" aria-hidden="true" className="num inline-flex h-11 w-11 items-center justify-center rounded-full bg-fg text-[15px] font-medium text-bg">
+                {n}
+              </span>
+            );
+          }
+          return (
+            <span key={`later-${row.kind}-${row.position}`} className="num inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-[15px] text-dim shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_10%,transparent)]">
+              {n}
+              <span className="sr-only"> planned {ghostLabel(kind, row.ghostWeight, row.ghostReps, row.ghostDistanceM, row.ghostSeconds)}</span>
+            </span>
+          );
+        })}
       </div>
 
-      {rows.map((row) => {
-        if (row.kind === 'logged') {
-          const i = loggedI++;
-          return <LoggedRowView key={row.set.id} row={row} isRecord={prIndices.has(i)} kind={kind} cols={cols} onClick={() => onEditSet(row.set)} />;
-        }
-        if (row.status === 'next') {
-          return (
-            <LiveRowView
-              key="live"
-              row={row}
-              kind={kind}
-              cols={cols}
-              draft={draft}
-              onDraftChange={onDraftChange}
-              onLog={onLogLive}
-              onCopyPrevious={() => onCopyPrevious(row)}
-              busy={busy}
-              shake={blockedShake}
-              plateLine={plateLine}
-            />
-          );
-        }
-        return <LaterRowView key={`later-${row.kind}-${row.position}`} row={row} kind={kind} cols={cols} />;
-      })}
+      {live && (
+        <LiveSet
+          row={live}
+          kind={kind}
+          draft={draft}
+          onDraftChange={onDraftChange}
+          onLog={onLogLive}
+          onCopyPrevious={() => onCopyPrevious(live)}
+          busy={busy}
+          shake={blockedShake}
+          plateLine={plateLine}
+          weightStep={weightStep}
+        />
+      )}
     </div>
   );
 }
 
-function RowBadge({ children, tone }: { children: ReactNode; tone: 'done' | 'record' | 'next' | 'dim' }) {
-  const color = tone === 'record' ? 'text-record' : tone === 'done' ? 'text-ok' : tone === 'next' ? 'text-accent' : 'text-dim';
-  return <span className={`num w-7 text-center text-base ${color}`}>{children}</span>;
-}
-
-function LoggedRowView({
-  row,
-  isRecord,
-  kind,
-  cols,
-  onClick,
-}: {
-  row: LoggedRow;
-  isRecord: boolean;
-  kind: Exercise['kind'];
-  cols: string;
-  onClick: () => void;
-}) {
-  const tone = isRecord ? 'record' : 'done';
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-testid="logged-row"
-      className="grid min-h-[46px] items-center gap-1.5 border-b border-line px-1 text-left active:bg-surface-2"
-      style={{ gridTemplateColumns: cols }}
-    >
-      <RowBadge tone={tone}>{row.badge}</RowBadge>
-      <span className="flex min-w-0 items-center gap-1.5" style={VALUE_SPAN}>
-        <span className="num truncate text-xl font-light">{fmtSetsLine([row.set], kind)}</span>
-        {isRecord && (
-          <span data-testid="pr-chip" aria-label="Record" className="shrink-0 text-record">
-            <RecordMedal />
-          </span>
-        )}
-      </span>
-      {/* The same 44px box as the live row's tick button, so every tick sits in one column. */}
-      <span className="flex h-11 w-11 items-center justify-center justify-self-end text-ok">
-        <CheckIcon size={22} />
-      </span>
-    </button>
-  );
-}
-
-function LaterRowView({ row, kind, cols }: { row: PendingRow; kind: Exercise['kind']; cols: string }) {
-  return (
-    <div className="grid min-h-[46px] items-center gap-1.5 border-b border-line px-1 opacity-45" style={{ gridTemplateColumns: cols }}>
-      <RowBadge tone="dim">{row.position + 1}</RowBadge>
-      <span className="truncate text-sm text-dim">{row.previousText || '—'}</span>
-      <span className="num truncate text-center text-xl font-light text-dim" style={VALUE_SPAN}>
-        {ghostLabel(kind, row.ghostWeight, row.ghostReps, row.ghostDistanceM, row.ghostSeconds)}
-      </span>
-      <span className="h-11 w-11 justify-self-end" />
-    </div>
-  );
-}
-
-function LiveRowView({
+function LiveSet({
   row,
   kind,
-  cols,
   draft,
   onDraftChange,
   onLog,
@@ -170,10 +131,10 @@ function LiveRowView({
   busy,
   shake,
   plateLine,
+  weightStep,
 }: {
   row: PendingRow;
   kind: Exercise['kind'];
-  cols: string;
   draft: Draft;
   onDraftChange: (patch: Partial<Draft>) => void;
   onLog: () => void;
@@ -181,99 +142,130 @@ function LiveRowView({
   busy: boolean;
   shake: number;
   plateLine?: { label: string; onOpen: () => void } | null;
+  weightStep: number;
 }) {
   const n = row.position + 1;
+  // Last time's set, under the last card: a tap copies it into the cards.
+  const lastTime = row.previous ? (
+    <button type="button" onClick={onCopyPrevious} className="num mx-auto mt-1 block min-h-8 max-w-full break-words px-1 text-xs text-muted active:text-fg">
+      Last time {row.previousText}
+    </button>
+  ) : null;
+  const plate = plateLine ? (
+    <button type="button" data-testid="plate-line" onClick={plateLine.onOpen} className="num mx-auto mt-1 block min-h-8 max-w-full break-words px-1 text-xs text-muted underline decoration-dotted underline-offset-2">
+      {plateLine.label}
+    </button>
+  ) : null;
+  const twoCards = kind !== 'timed';
   return (
-    <div className="flex flex-col gap-1">
-      <div
-        key={shake}
-        className={`grid items-center gap-1.5 px-1 py-1.5 ${shake > 0 ? 'row-shake' : ''}`}
-        style={{ gridTemplateColumns: cols }}
-        data-testid={`set-row-${n}`}
-      >
-        <span className="num flex h-11 w-7 items-center justify-center text-base font-medium text-accent">{n}</span>
-        <button
-          type="button"
-          onClick={onCopyPrevious}
-          disabled={!row.previous}
-          className="num h-11 min-w-0 truncate rounded-lg px-1 text-left text-sm text-muted disabled:opacity-40 active:bg-surface-2"
-        >
-          {row.previousText || '—'}
-        </button>
-
+    <>
+      <div key={shake} className={`grid gap-2.5 ${twoCards ? 'grid-cols-2' : 'grid-cols-1'} ${shake > 0 ? 'row-shake' : ''}`} data-testid={`set-row-${n}`}>
         {kind !== 'timed' && (
-          <LiveInput
-            value={draft.weight}
-            onChange={(v) => onDraftChange({ weight: v })}
-            mode="decimal"
-            placeholder={row.ghostWeight !== null ? fmtNum(row.ghostWeight) : kind === 'bodyweight_plus' ? '0' : 'kg'}
-            testId="weight-input"
-            ariaLabel={`Set ${n} weight, kilograms`}
-          />
+          <StepCard label="kg" step={weightStep} value={draft.weight} ghost={row.ghostWeight} onChange={(v) => onDraftChange({ weight: v })} sub={plate}>
+            <LiveInput
+              value={draft.weight}
+              onChange={(v) => onDraftChange({ weight: v })}
+              mode="decimal"
+              placeholder={row.ghostWeight !== null ? fmtNum(row.ghostWeight) : kind === 'bodyweight_plus' ? '0' : 'kg'}
+              testId="weight-input"
+              ariaLabel={`Set ${n} weight, kilograms`}
+            />
+          </StepCard>
         )}
-
         {(kind === 'reps' || kind === 'bodyweight_plus') && (
-          <LiveInput
-            value={draft.reps}
-            onChange={(v) => onDraftChange({ reps: v })}
-            mode="numeric"
-            placeholder={row.ghostReps !== null ? String(row.ghostReps) : 'reps'}
-            testId="reps-input"
-            ariaLabel={`Set ${n} reps`}
-          />
+          <StepCard label="Reps" step={1} value={draft.reps} ghost={row.ghostReps} onChange={(v) => onDraftChange({ reps: v })} sub={lastTime}>
+            <LiveInput
+              value={draft.reps}
+              onChange={(v) => onDraftChange({ reps: v })}
+              mode="numeric"
+              placeholder={row.ghostReps !== null ? String(row.ghostReps) : 'reps'}
+              testId="reps-input"
+              ariaLabel={`Set ${n} reps`}
+            />
+          </StepCard>
         )}
         {kind === 'carry' && (
-          <LiveInput
-            value={draft.distanceM}
-            onChange={(v) => onDraftChange({ distanceM: v })}
-            mode="numeric"
-            placeholder={row.ghostDistanceM !== null ? String(row.ghostDistanceM) : 'm'}
-            testId="distance-input"
-            ariaLabel={`Set ${n} distance, metres`}
-          />
+          <StepCard label="Metres" step={5} value={draft.distanceM} ghost={row.ghostDistanceM} onChange={(v) => onDraftChange({ distanceM: v })} sub={lastTime}>
+            <LiveInput
+              value={draft.distanceM}
+              onChange={(v) => onDraftChange({ distanceM: v })}
+              mode="numeric"
+              placeholder={row.ghostDistanceM !== null ? String(row.ghostDistanceM) : 'm'}
+              testId="distance-input"
+              ariaLabel={`Set ${n} distance, metres`}
+            />
+          </StepCard>
         )}
         {kind === 'timed' && (
-          <LiveInput
-            value={draft.seconds}
-            onChange={(v) => onDraftChange({ seconds: v })}
-            mode="numeric"
-            placeholder={row.ghostSeconds !== null ? String(row.ghostSeconds) : 's'}
-            testId="seconds-input"
-            ariaLabel={`Set ${n} seconds`}
-          />
+          <StepCard label="Seconds" step={5} value={draft.seconds} ghost={row.ghostSeconds} onChange={(v) => onDraftChange({ seconds: v })} sub={lastTime}>
+            <LiveInput
+              value={draft.seconds}
+              onChange={(v) => onDraftChange({ seconds: v })}
+              mode="numeric"
+              placeholder={row.ghostSeconds !== null ? String(row.ghostSeconds) : 's'}
+              testId="seconds-input"
+              ariaLabel={`Set ${n} seconds`}
+            />
+          </StepCard>
         )}
+      </div>
+      <Button size="lg" variant="primary" full icon={<TickIcon />} onClick={onLog} disabled={busy} data-testid="set-done" aria-label={`Log set ${n}`}>
+        Log set {n}
+      </Button>
+    </>
+  );
+}
 
-        <button
-          type="button"
-          onClick={onLog}
-          disabled={busy}
-          data-testid="set-done"
-          aria-label={`Log set ${n}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center justify-self-end rounded-full bg-fg text-bg active:brightness-90 disabled:opacity-40"
-        >
-          <CheckIcon size={22} />
+/** One of the set's figures as a card: its name, the big figure (typed into), − and + under it. */
+function StepCard({
+  label,
+  step,
+  value,
+  ghost,
+  onChange,
+  sub,
+  children,
+}: {
+  label: string;
+  step: number;
+  value: number | null;
+  ghost: number | null;
+  onChange: (v: number) => void;
+  sub: ReactNode;
+  children: ReactNode;
+}) {
+  const bump = (dir: 1 | -1) => onChange(stepValue(value, dir, step, 0, 9999, ghost ?? undefined));
+  return (
+    <div className="min-w-0 rounded-[1.25rem] bg-surface-2/60 px-2 pb-2 pt-3 text-center shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_9%,transparent)] focus-within:shadow-[inset_0_0_0_1px_var(--c-accent)]">
+      <div className="cap !text-muted">{label}</div>
+      {children}
+      <div className="mt-1.5 flex h-11 items-center justify-between rounded-full shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_16%,transparent)]">
+        <button type="button" aria-label={`${label} minus ${fmtNum(step)}`} onClick={() => bump(-1)} className="flex h-11 w-11 items-center justify-center rounded-full text-fg active:bg-surface-2">
+          <MinusIcon />
+        </button>
+        <span aria-hidden="true" className="num text-xs text-muted">
+          {fmtNum(step)}
+        </span>
+        <button type="button" aria-label={`${label} plus ${fmtNum(step)}`} onClick={() => bump(1)} className="flex h-11 w-11 items-center justify-center rounded-full text-fg active:bg-surface-2">
+          <PlusIcon />
         </button>
       </div>
-      {plateLine && (
-        <button
-          type="button"
-          data-testid="plate-line"
-          onClick={plateLine.onOpen}
-          className="ml-9 self-start break-words text-left text-xs text-muted underline decoration-dotted underline-offset-2"
-        >
-          {plateLine.label}
-        </button>
-      )}
+      {sub}
     </div>
   );
 }
 
+function MinusIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
 /**
- * The live row's own weight/reps/distance/seconds field: a bare, big, centred `<input>` — no
- * +/- steppers. The set table's columns are too narrow for `NumberField`'s stepper buttons (a
- * plain 46px-tall field is the whole point at this density, per the mockup); steppers stay on
- * every OTHER numeric field in the app (routine editor, EditSetSheet, Settings), where a column
- * this tight never applies.
+ * The set in play's own weight/reps/distance/seconds field: a bare, big, centred `<input>` in its
+ * stepper card, so a figure can be typed as well as stepped; the card shows focus.
  */
 function LiveInput({
   value,
@@ -329,7 +321,7 @@ function LiveInput({
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
       }}
-      className="fig h-[46px] w-full min-w-0 rounded-none border-0 border-b border-fg/45 bg-transparent px-1 text-center text-[1.75rem] text-fg outline-none focus:border-accent placeholder:text-dim"
+      className="fig mt-1 h-12 w-full min-w-0 rounded-none border-0 bg-transparent px-1 text-center text-[2.5rem] text-fg outline-none placeholder:text-dim"
     />
   );
 }

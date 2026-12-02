@@ -105,6 +105,9 @@ The owner does not check on device. Correctness has to come from the code and th
   lead lift stand in a silver studio (cut-outs in `public/robots-studio/`, made by hand with
   `scripts/robot-studio.mjs`), Home's week is a ridged plate lit in the accent, and a badge a session
   earns is the summary's moment, a chrome hexagon (`ChromeBadge` in `ui/GameMarks.tsx`). The
+  workout has Arcone's progress dots, the open lift's sets as pills, the set in play as kg and reps
+  stepper cards with one "Log set" button, the lifts to come as studio cards with their sets as
+  bars, a So far tally, and the rest's capsule draining (docs/DESIGN.md §3a). The
   Routines tab is capsules (days rested) and the picked routine's station card, a routine's lifts
   are cards with a sets stepper, and the library's muscle filter is tiles (docs/DESIGN.md §3a).
   Food is organised by job (docs/DESIGN.md): the week as a day picker, the day's calories on a small

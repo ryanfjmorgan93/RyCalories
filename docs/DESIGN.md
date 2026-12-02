@@ -164,6 +164,25 @@ objects:
 The open card's plan line is chips under the picture (`card-meta`), the count done last in the
 accent; the dots between them stay for a screen reader.
 
+**The workout** (the same December, "we never applied the style to the screen where the workout
+starts"; the owner's pick of a three-phone concept):
+
+- **Arcone's progress dots** under the header: one per lift not skipped, the one in play long and
+  cream, the finished ones in the accent, and "Lift 2 of 6" (or how many are done) beside them.
+- **The sets** of the open card as pills: a done set shows what was lifted in the accent (a record
+  in its own colour with the medal) and opens the edit sheet; the set in play is cream; the rest
+  are their number, with the plan for a screen reader.
+- **The set in play** as Arcone's Extras: a card for each figure (kg and reps, metres for a carry,
+  seconds for a hold), the figure big and typed into, − and + under it by the lift's own increment
+  (1 for reps, 5 for metres and seconds, the shared `stepValue`), the plates under kg and last
+  time's set under the other (a tap copies it in). One cream button, "Log set 2", logs it.
+- **The lifts to come** as Extras cards: the render in the studio, the plan, and the sets as bars
+  lit as they are done.
+- **So far** under the lifts (Arcone's Total & Pay): the sets counted against the session's
+  target and the kilograms lifted, the summary's own sums.
+- **The rest** keeps its dock at the foot of the screen; its ring is now Arcone's pump, a lit
+  capsule that drains, and −15, +15 and Skip are round outlined buttons.
+
 **The Routines tab** (the same December, "routines is really boring"):
 
 - **Capsules** (Arcone's pumps; `.capsule`, `.capsule-on`): every routine, in the owner's order, a

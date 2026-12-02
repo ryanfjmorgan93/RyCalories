@@ -137,6 +137,6 @@ test.describe('collapsed cards', () => {
     await rdl.getByTestId('weight-input').fill('110');
     await rdl.getByTestId('reps-input').fill('8');
     await rdl.getByTestId('set-done').click();
-    await expect(rdl.locator('button:has(span.num.w-7)')).toHaveCount(5);
+    await expect(rdl.getByTestId('logged-row')).toHaveCount(5);
   });
 });

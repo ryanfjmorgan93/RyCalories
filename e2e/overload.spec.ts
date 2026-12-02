@@ -135,8 +135,8 @@ test.describe('WP4 overlays', () => {
     // B is the last member logged — the rest timer starts now.
     await expect(page.getByTestId('rest-timer')).toBeVisible();
 
-    expect(await benchCard.locator('button span.num.w-7').allTextContents()).toEqual(['1']);
-    expect(await inclineCard.locator('button span.num.w-7').allTextContents()).toEqual(['1']);
+    await expect(benchCard.getByTestId('logged-row')).toHaveCount(1);
+    await expect(inclineCard.getByTestId('logged-row')).toHaveCount(1);
   });
 
   test('superset: rest timer fires from the remaining member once the other is skipped', async ({ page }) => {

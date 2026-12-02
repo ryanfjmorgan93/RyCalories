@@ -42,7 +42,7 @@ test.describe('set types', () => {
     }
 
     // Tapping a logged row opens the edit sheet: weight and reps, Delete and Save, and no set type.
-    const rows = card.locator('button:has(span.num.w-7)');
+    const rows = card.getByTestId('logged-row');
     await expect(rows).toHaveCount(2);
     await rows.nth(0).click();
     const sheet = page.getByRole('dialog');
@@ -51,7 +51,8 @@ test.describe('set types', () => {
     for (const type of ['Warm-up', 'Working', 'Failure', 'Drop']) await expect(sheet.getByRole('button', { name: type, exact: true })).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Edit set', { exact: true })).toHaveCount(0);
-    expect(await rows.locator('span.num.w-7').allTextContents()).toEqual(['1', '2']);
+    // Still two working sets: each pill carries a tick, not a warm-up or drop letter.
+    await expect(rows.locator('svg')).toHaveCount(2);
 
     await finishToSummary(page);
     const decision = page.getByTestId('decision-Back Extension');
