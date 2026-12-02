@@ -248,11 +248,12 @@ test('capture every screen for a design session', async ({ page, browser, contex
 
   // 12 Routines
   await page.goto('/routines');
-  await expect(page.getByRole('button', { name: /Lower \(Hinge\)/ }).first()).toBeVisible();
+  await expect(page.getByTestId('routine-pick-Lower (Hinge)')).toBeVisible();
   await shot(page, 'routines');
 
   // 13 Routine edit
-  await page.getByRole('button', { name: /Lower \(Hinge\)/ }).first().click();
+  await page.getByTestId('routine-pick-Lower (Hinge)').click();
+  await page.getByTestId('routine-edit-Lower (Hinge)').click();
   await expect(page).toHaveURL(/\/routines\//);
   await shot(page, 'routine-edit', { full: true });
 

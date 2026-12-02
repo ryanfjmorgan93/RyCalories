@@ -126,8 +126,9 @@ test.describe('catalogue photographs that are not 3:2', () => {
     await expect(frame).toHaveCSS('object-fit', 'contain');
     // The photograph that decoded is not 3:2 and its box still is: the letterbox is what shows it whole.
     await expect.poll(() => frame.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-    const pause = await page.getByRole('button', { name: /^(Pause|Play)$/ }).boundingBox();
-    expect(Math.abs(pause!.width / pause!.height - 1.5)).toBeLessThan(0.02);
+    // Polled, not read once: under load the box can be measured before its layout has settled.
+    const pause = page.getByRole('button', { name: /^(Pause|Play)$/ });
+    await expect.poll(async () => { const b = await pause.boundingBox(); return b ? Math.abs(b.width / b.height - 1.5) : 1; }).toBeLessThan(0.02);
 
     // Controls: a bundled line drawing and a bundled square photograph, each the seeded exercise's own picture.
     await openExercises(page);

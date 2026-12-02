@@ -45,7 +45,8 @@ test('Draft with coach opens the sheet on a build: its first message is built by
   await page.getByTestId('draft-with-coach').click();
   await expect(page).toHaveURL(/\/routines$/);
   await expect(page.getByTestId('coach-input')).toBeVisible();
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  // No choice of mode in the sheet (the Routines tab's capsules behind it are radios of their own).
+  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(0);
 
   // Worded as a request for nothing in particular, so only the opening makes it a build.
   await page.getByTestId('coach-input').fill('One upper day, 45 minutes');
