@@ -42,8 +42,8 @@ export function TargetBar({
 }
 
 /**
- * A macro in grams as a ring (Food): what is left of its target, big, and what was eaten under it,
- * the ring filled to the share eaten. Past the target it says how far over in the warning colour,
+ * A macro in grams as a ring (Food): what is left of its target, big, inside the ring; what was
+ * eaten of the target under it, then its name; the ring filled to the share eaten. Past the target it says how far over in the warning colour,
  * with an inner arc for the overage; protein reaching its target says "hit" instead. With no target
  * it says what was eaten and that there is none. Left is the two figures shown subtracted, so the
  * three always add up.
@@ -57,8 +57,9 @@ export function MacroRing({ label, eaten, target, testId, hitIsGood = false }: {
   const word = state === 'none' ? 'eaten' : state;
   const small = t === null ? 'no target' : state === 'hit' ? `of ${fmtNum(t)} g` : `${fmtNum(e)} of ${fmtNum(t)} g`;
   return (
-    <div className="flex flex-col items-center gap-1.5" data-testid={testId} data-state={state}>
-      <div className={`relative grid h-[6.25rem] w-[6.25rem] place-items-center text-center ${state === 'hit' ? 'drop-shadow-[0_0_6px_color-mix(in_srgb,var(--c-accent)_70%,transparent)]' : ''}`}>
+    <div className="flex flex-col items-center gap-1" data-testid={testId} data-state={state}>
+      {/* data-text-ring: the share of the half-width inside the stroke, which the e2e text check holds the text to. */}
+      <div data-text-ring={RING_FREE} className={`relative grid h-[6.25rem] w-[6.25rem] place-items-center text-center ${state === 'hit' ? 'drop-shadow-[0_0_6px_color-mix(in_srgb,var(--c-accent)_70%,transparent)]' : ''}`}>
         <RingArc share={t === null ? 0 : e / t} dashed={t === null} extra={state === 'over' ? (e - t!) / t! : 0} />
         <span className="relative">
           <span className={`num block text-[1.25rem] font-light leading-none ${state === 'over' ? 'text-warn' : ''}`}>{big}</span>
@@ -66,9 +67,10 @@ export function MacroRing({ label, eaten, target, testId, hitIsGood = false }: {
             {state === 'hit' && <HexMark />}
             {word}
           </span>
-          <span className="num block text-[11px] text-muted">{small}</span>
         </span>
       </div>
+      {/* Under the ring, not in it: "149 of 175 g" does not fit inside the stroke. */}
+      <span className="num text-[11px] text-muted">{small}</span>
       <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-fg/85">{label}</span>
     </div>
   );
@@ -87,6 +89,9 @@ function HexMark() {
  * `over`; `extra` draws an inner arc in the warning colour for how far past full; `dashed` is an
  * unset ring.
  */
+/** Inside the stroke: radius 46 less half its 4 width, of the 52 half-width. */
+export const RING_FREE = 44 / 52;
+
 export function RingArc({ share, over = false, extra = 0, dashed = false }: { share: number; over?: boolean; extra?: number; dashed?: boolean }) {
   const c = 2 * Math.PI * 46;
   const ci = 2 * Math.PI * 39;

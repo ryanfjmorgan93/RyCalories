@@ -23,7 +23,7 @@ import { CalendarHeatmap, StreakDots } from '@/ui/components/CalendarHeatmap';
 import { Card, EmptyState, Row, SectionTitle } from '@/ui/components/Card';
 import { Segmented } from '@/ui/components/Chip';
 import { LineChart, type ChartPoint } from '@/ui/components/LineChart';
-import { RingArc } from '@/ui/components/MacroBar';
+import { RING_FREE, RingArc } from '@/ui/components/MacroBar';
 import { BackIcon, ChevronIcon } from '@/ui/components/TopBar';
 import { ExerciseHero } from '@/ui/ExerciseHero';
 import { ChromeBadge } from '@/ui/GameMarks';
@@ -418,14 +418,14 @@ function RecentPRsCard({ records }: { records: NonNullable<ReturnType<typeof use
 /** A count against what it is out of, as a ring: "19 of 24" in it and its name under. */
 function CountRing({ label, n, of, testId, warn = false }: { label: string; n: number; of: number; testId: string; warn?: boolean }) {
   return (
-    <div className="relative grid h-[6.5rem] w-[6.5rem] place-items-center text-center">
-      <RingArc share={of > 0 ? n / of : 0} />
-      <span className="relative">
-        <span className={`num block ${warn ? 'text-warn' : ''}`} data-testid={testId}>
+    <div className="flex flex-col items-center gap-1.5">
+      <div data-text-ring={RING_FREE} className="relative grid h-[6.5rem] w-[6.5rem] place-items-center text-center">
+        <RingArc share={of > 0 ? n / of : 0} />
+        <span className={`num relative ${warn ? 'text-warn' : ''}`} data-testid={testId}>
           <span className="text-[1.25rem] font-light">{n}</span> <span className="text-[11px] text-muted">of {of}</span>
         </span>
-        <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-fg/85">{label}</span>
-      </span>
+      </div>
+      <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-fg/85">{label}</span>
     </div>
   );
 }

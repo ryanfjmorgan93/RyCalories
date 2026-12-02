@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 /**
  * Text on the page that something cuts off: letters whose ink crosses the edge of a box that clips
  * (`overflow: hidden/clip`, e.g. a tail of g or y under a tight line-height), text running out of
- * the right of one, an ellipsis, or a line clamp that is hiding lines. Each is "screen: what, text".
+ * the right of one, text running over the stroke of a ring it sits in, an ellipsis, or a line clamp
+ * that is hiding lines. Each is "screen: what, text".
  *
  * Ink is measured, not guessed: canvas `measureText` gives the font's box and the text's own ascent
  * and descent, laid over the text's real line boxes (`Range.getClientRects`).
@@ -53,6 +54,21 @@ export function clippedText(page: Page): Promise<string[]> {
           found.push(`cut: ${what}`);
           break;
         }
+      }
+      // Text inside a ring (`data-text-ring`: the share of the box's half-width free of the stroke)
+      // must keep every corner of its ink inside that circle, or it runs over the stroke.
+      const ring = el.closest('[data-text-ring]');
+      if (ring) {
+        const b = ring.getBoundingClientRect();
+        const [cx, cy] = [b.left + b.width / 2, b.top + b.height / 2];
+        const free = (b.width / 2) * Number(ring.getAttribute('data-text-ring'));
+        const over = lines.some((r) => {
+          const inkTop = r.top + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
+          const inkBottom = r.bottom - m.fontBoundingBoxDescent + m.actualBoundingBoxDescent;
+          // 3 px to spare: a phone's own font sets a little wider than the test browser's.
+          return [r.left, r.right].some((x) => [inkTop, inkBottom].some((y) => Math.hypot(x - cx, y - cy) > free - 3));
+        });
+        if (over) found.push(`over its ring: ${what}`);
       }
       if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) found.push(`ellipsis: ${what}`);
       if (cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1) found.push(`clamped: ${what}`);
