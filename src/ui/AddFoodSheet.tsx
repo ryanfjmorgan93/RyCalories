@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { macrosOf } from '@/domain/food';
-import { fmtDayKey, fmtGrams, fmtKcal } from '@/domain/format';
+import { fmtDayKey, fmtGrams, fmtKcal, fmtNum } from '@/domain/format';
 import { addDays } from '@/domain/dates';
 import { memoryKey, normalise } from '@/domain/foodMemory';
 import {
@@ -123,6 +123,8 @@ export function AddFoodSheet({
     const split = slotChoices(memories, sources, counts ?? NO_COUNTS, 8);
     return { results: split.other, mealFoods: split.usual };
   }, [deferredQ, memories, table, counts]);
+  // The cards: this meal's foods that have a usual amount to log in one tap, the six eaten in it most.
+  const usualCards = useMemo(() => mealFoods.filter((c) => usualAmount(c) !== null).slice(0, 6), [mealFoods]);
 
   const ctx: AddFoodContext = { date, slot };
 
@@ -150,10 +152,10 @@ export function AddFoodSheet({
   };
 
   /**
-   * One tap on a food eaten before: its usual amount goes on the day and the sheet stays open, the
-   * row ticked. A second tap on the tick takes it off again.
+   * One tap on a food eaten before: its usual amount (times a usual card's ½ · 1 · 2) goes on the day
+   * and the sheet stays open, the row ticked. A second tap on the tick takes it off again.
    */
-  const quickAdd = async (choice: FoodChoice) => {
+  const quickAdd = async (choice: FoodChoice, factor = 1) => {
     if (quickRef.current) return;
     quickRef.current = true;
     try {
@@ -165,7 +167,7 @@ export function AddFoodSheet({
       }
       const usual = usualAmount(choice);
       if (!usual) return;
-      const item = itemFromAmount(choice, usual.unit, usual.qty, usual.options);
+      const item = itemFromAmount(choice, usual.unit, usual.qty * factor, usual.options);
       const logged = await logItemToSlot(date, slot, item);
       onLogged?.(logged, item);
       setAdded((prev) => new Map(prev).set(choice.key, { logged, kcal: Math.round(macrosOf(item.nutrition).kcal) }));
@@ -283,29 +285,24 @@ export function AddFoodSheet({
               <TextInput value={q} onChange={(v) => { setQ(v); setOnlineState('idle'); }} placeholder="Search for a food" testId="add-food-search" />
 
               <div className={`grid gap-2 ${gridCols(1 + hooks)}`}>
-                {lookupEnabled && (
-                  <Button size="md" variant="outline" full disabled={scanning} onClick={() => setScannerOpen(true)} data-testid="add-food-scan">
-                    {scanning ? 'Looking up…' : 'Scan barcode'}
-                  </Button>
-                )}
-                {onPhoto && (
-                  <Button size="md" variant="outline" full onClick={() => handOff(onPhoto)} data-testid="add-food-photo">
-                    Camera
-                  </Button>
-                )}
-                {onDescribe && (
-                  <Button size="md" variant="outline" full onClick={() => handOff(onDescribe)} data-testid="add-food-describe">
-                    Describe
-                  </Button>
-                )}
-                {onLink && (
-                  <Button size="md" variant="outline" full onClick={() => handOff(onLink)} data-testid="add-food-link">
-                    Paste a link
-                  </Button>
-                )}
+                {lookupEnabled && <WayTile label={scanning ? 'Looking up…' : 'Scan'} hint="a barcode" icon={<ScanGlyph />} disabled={scanning} onClick={() => setScannerOpen(true)} testId="add-food-scan" />}
+                {onPhoto && <WayTile label="Photo" hint="a plate" icon={<CameraGlyph />} onClick={() => handOff(onPhoto)} testId="add-food-photo" />}
+                {onDescribe && <WayTile label="Describe" hint="a sentence" icon={<TalkGlyph />} onClick={() => handOff(onDescribe)} testId="add-food-describe" />}
+                {onLink && <WayTile label="Link" hint="a product page" icon={<LinkGlyph />} onClick={() => handOff(onLink)} testId="add-food-link" />}
               </div>
 
               {!deferredQ.trim() && <UsualMeals date={date} slot={slot} onLogged={onClose} />}
+
+              {!deferredQ.trim() && usualCards.length > 0 && (
+                <section>
+                  <SectionTitle className="!pt-0" right={<span className="label">One tap</span>}>{`Usual at ${slot}`}</SectionTitle>
+                  <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1">
+                    {usualCards.map((c) => (
+                      <UsualCard key={c.key} choice={c} on={added.has(c.key)} onAdd={(factor) => void quickAdd(c, factor)} />
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <div data-testid="add-food-results">
                 {mealFoods.length > 0 && (
@@ -773,5 +770,91 @@ function MissedStep({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** One way to add food as a tile: its name, a big quiet glyph, and what it reads in a small pill. */
+function WayTile({ label, hint, icon, onClick, disabled, testId }: { label: string; hint: string; icon: ReactNode; onClick: () => void; disabled?: boolean; testId: string }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} data-testid={testId} className="capsule relative flex h-24 flex-col justify-between overflow-hidden rounded-card p-3.5 text-left active:brightness-125 disabled:opacity-40">
+      <span aria-hidden="true" className="absolute right-3 top-3 text-fg/25">
+        {icon}
+      </span>
+      <span className="text-[16px] leading-tight">{label}</span>
+      <span className="self-start rounded-full px-2.5 py-1 text-[12px] text-muted shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_18%,transparent)]">{hint}</span>
+    </button>
+  );
+}
+
+/**
+ * A food usually eaten at this meal as a card: what the portion picked comes to (half, the usual,
+ * double), and Add, which logs it and, tapped again, takes it back off, as the list's + does.
+ */
+function UsualCard({ choice, on, onAdd }: { choice: FoodChoice; on: boolean; onAdd: (factor: number) => void }) {
+  const [factor, setFactor] = useState<'0.5' | '1' | '2'>('1');
+  const usual = usualAmount(choice);
+  if (!usual) return null;
+  const item = itemFromAmount(choice, usual.unit, usual.qty * Number(factor), usual.options);
+  const m = macrosOf(item.nutrition);
+  const est = choice.source === 'model' ? '≈ ' : '';
+  return (
+    <div className="w-44 shrink-0 rounded-card bg-surface-2 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" data-testid={`usual-card-${choice.name}`}>
+      <div className="fig text-[2rem]">
+        {est}
+        {fmtNum(Math.round(m.kcal))}
+        <span className="ml-1 text-[13px] tracking-normal text-muted">kcal</span>
+      </div>
+      <div className="mt-2 line-clamp-2 min-h-[2.5em] break-words text-[14.5px] leading-tight">{choice.name}</div>
+      <div className="num mt-1 truncate text-xs text-muted">
+        {item.portion} · {est}
+        {fmtGrams(m.protein)} protein
+      </div>
+      <Segmented
+        className="mt-2.5"
+        value={factor}
+        onChange={setFactor}
+        options={[
+          { value: '0.5', label: '½' },
+          { value: '1', label: '1' },
+          { value: '2', label: '2' },
+        ]}
+      />
+      <Button size="sm" variant={on ? 'primary' : 'secondary'} full className="mt-2" aria-pressed={on} onClick={() => onAdd(Number(factor))} data-testid={`usual-add-${choice.name}`}>
+        {on ? 'Added' : 'Add'}
+      </Button>
+    </div>
+  );
+}
+
+function ScanGlyph() {
+  return (
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6" />
+    </svg>
+  );
+}
+
+export function CameraGlyph({ size = 36 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8h3l2-2.5h6L17 8h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+
+function TalkGlyph() {
+  return (
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+      <path d="M5 6h14v9H10l-4 3v-3H5z" />
+    </svg>
+  );
+}
+
+function LinkGlyph() {
+  return (
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3" />
+    </svg>
   );
 }

@@ -31,12 +31,13 @@ import {
 } from '@/db/foodRepo';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, Divider, EmptyState, Row } from '@/ui/components/Card';
-import { MacroLine, TargetBar } from '@/ui/components/MacroBar';
+import { MacroLine, TargetBar, TargetRing } from '@/ui/components/MacroBar';
+import { FuelGauge } from '@/ui/FuelGauge';
 import { DietCheckRow } from '@/ui/DietCheckRow';
 import { Confirm, Sheet } from '@/ui/components/Sheet';
 import { toast } from '@/ui/components/Toast';
 import { BackIcon, ChevronIcon, MoreIcon, PlusIcon } from '@/ui/components/TopBar';
-import { AddFoodSheet } from '@/ui/AddFoodSheet';
+import { AddFoodSheet, CameraGlyph } from '@/ui/AddFoodSheet';
 import { UsualMeals } from '@/ui/UsualMeals';
 import { FoodCoachLines } from '@/ui/FoodCoachLines';
 import { FoodItemSheet } from '@/ui/FoodItemSheet';
@@ -157,32 +158,34 @@ export function FoodScreen() {
         {isToday && <UsualMeals date={date} slot={defaultSlot()} />}
         <div className="h-4" />
 
-        {/* One button for the usual case: search or scan, tap an amount, done. Meals stay the
-            grouping — Add meal is still here, for composing one by hand. */}
-        <Button size="lg" variant="primary" full icon={<PlusIcon />} onClick={() => setAddFood({})} data-testid="add-food-button">
-          Add food
-        </Button>
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
-          <Button size="md" variant="secondary" full className="px-2 text-[15px] font-medium" onClick={() => nav(`/food/new?date=${date}`)} data-testid="add-meal-button">
+        {/* Add food between the two quickest ways to it: copy a meal (most food is repeat food: two
+            taps, not six) and a photo of the plate. */}
+        <div className="flex items-center gap-2">
+          <IconButton label="Copy a meal" onClick={() => setRepeatOpen(true)} data-testid="repeat-meal" className={ROUND}>
+            <RepeatIcon />
+          </IconButton>
+          <Button size="lg" variant="primary" icon={<PlusIcon />} className="flex-1" onClick={() => setAddFood({})} data-testid="add-food-button">
+            Add food
+          </Button>
+          <IconButton label="Photo of a meal" onClick={() => claude.onPhoto({ date, slot: defaultSlot() })} data-testid="photo-meal" className={ROUND}>
+            <CameraGlyph size={22} />
+          </IconButton>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" className="font-medium" onClick={() => nav(`/food/new?date=${date}`)} data-testid="add-meal-button">
             Add meal
           </Button>
-          {/* Most food is repeat food. Composing yesterday's breakfast again from scratch is six
-              taps; this is two. */}
-          <Button size="md" variant="secondary" full className="px-2 text-[15px] font-medium" onClick={() => setRepeatOpen(true)} data-testid="repeat-meal">
-            Copy a meal
-          </Button>
-          <Button size="md" variant="secondary" full className="px-2 text-[15px] font-medium" onClick={() => nav(`/food/recipes?date=${date}`)} data-testid="recipes-button">
+          <Button size="sm" variant="secondary" className="font-medium" onClick={() => nav(`/food/recipes?date=${date}`)} data-testid="recipes-button">
             Recipes
           </Button>
+          {copyable > 0 && (
+            // It says "yesterday" only while today is the day shown; on any other day the source is the
+            // day before that one, and it says so.
+            <Button size="sm" variant="secondary" className="font-medium" disabled={copyingDay} onClick={() => void copyPreviousDay()} data-testid="copy-yesterday">
+              {`Copy ${isToday ? 'yesterday' : 'day before'} · ${plural(copyable, 'meal')}`}
+            </Button>
+          )}
         </div>
-        {copyable > 0 && (
-          // Its own row: "Copy yesterday · 2 meals" does not fit beside the others on a phone. It
-          // says "yesterday" only while today is the day shown; on any other day the source is the
-          // day before that one, and it says so.
-          <Button size="md" variant="ghost" full className="mt-1 text-[15px] font-medium !text-fg/80" disabled={copyingDay} onClick={() => void copyPreviousDay()} data-testid="copy-yesterday">
-            {`Copy ${isToday ? 'yesterday' : 'day before'} · ${plural(copyable, 'meal')}`}
-          </Button>
-        )}
         <div className="h-8" />
         <DayMeals key={`meals-${date}`} date={date} isToday={isToday} onMenu={setMenuFor} />
         <div className="h-4" />
@@ -337,36 +340,45 @@ function DaySummary({ date, today }: { date: string; today: string }) {
         </HexPanel>
       )}
 
-      {/* What is left leads, as a sentence in the serif (v5): the calories, then the protein, quieter.
-          Over says over: a zero here would be the tidy lie the bars are written not to tell. */}
-      {view && (view.calories || view.proteinTarget !== null) && (
-        <div className="serif pb-5 pt-2 text-[2.25rem]">
-          {view.calories && (
-            <p>
-              <Left left={view.calories.kcal - eaten.kcal} text={fmtKcal} testId="remaining" />.
-            </p>
-          )}
-          {view.proteinTarget !== null && (
-            <p className="serif-quiet">
-              <Left left={view.proteinTarget - eaten.protein} text={(n) => `${fmtGrams(n)} of protein`} testId="protein-left" />.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* The day's ledger: each figure named, against its target, over a bar. Carbs and fat get a
-          bar only once they have a target; before that their grams are one quiet line. */}
-      <Card framed className="space-y-4 px-5 py-5">
-        <TargetBar label="Calories" value={eaten.kcal} target={view?.calories?.kcal ?? null} unit="kcal" testId="calories-bar" />
-        <TargetBar label="Protein" value={eaten.protein} target={view?.proteinTarget ?? null} unit="g" testId="protein-bar" />
-        {settings?.carbTarget !== undefined && <TargetBar label="Carbs" value={eaten.carbs} target={settings.carbTarget} unit="g" testId="carbs-bar" />}
-        {settings?.fatTarget !== undefined && <TargetBar label="Fat" value={eaten.fat} target={settings.fatTarget} unit="g" testId="fat-bar" />}
-        {(settings?.carbTarget === undefined || settings?.fatTarget === undefined) && (
-          <div className="num text-[13px] text-muted">
-            Carbs {fmtGrams(eaten.carbs)} · Fat {fmtGrams(eaten.fat)}
+      {/* The calories on a fuel gauge in the silver studio, the figures under it, then what is left. */}
+      <Card framed className="p-1.5">
+        {view?.calories ? (
+          <div className="studio flex flex-col items-center rounded-[1.125rem] px-4 pb-3 pt-4">
+            <FuelGauge eaten={eaten.kcal} target={view.calories.kcal} />
+            <div className="num mt-1 text-[13px] text-[#3a352c]" data-testid="calories-bar">
+              <span className="sr-only">Calories </span>
+              {fmtKcal(eaten.kcal)} / {fmtKcal(view.calories.kcal)}
+            </div>
+          </div>
+        ) : (
+          <div className="p-4">
+            <TargetBar label="Calories" value={eaten.kcal} target={null} unit="kcal" testId="calories-bar" />
+          </div>
+        )}
+        {/* What is left, as a sentence in the serif (v5): the calories, then the protein, quieter.
+            Over says over: a zero here would be the tidy lie the bars are written not to tell. */}
+        {view && (view.calories || view.proteinTarget !== null) && (
+          <div className="serif px-3.5 pb-4 pt-3.5 text-[2rem]">
+            {view.calories && (
+              <p>
+                <Left left={view.calories.kcal - eaten.kcal} text={fmtKcal} testId="remaining" />.
+              </p>
+            )}
+            {view.proteinTarget !== null && (
+              <p className="serif-quiet">
+                <Left left={view.proteinTarget - eaten.protein} text={(n) => `${fmtGrams(n)} of protein`} testId="protein-left" />.
+              </p>
+            )}
           </div>
         )}
       </Card>
+
+      {/* Carbs and fat have a target only once one is set; until then their ring is empty. */}
+      <div className="mt-4 flex justify-around">
+        <TargetRing label="Protein" value={eaten.protein} target={view?.proteinTarget ?? null} testId="protein-bar" />
+        <TargetRing label="Carbs" value={eaten.carbs} target={settings?.carbTarget ?? null} testId="carbs-bar" />
+        <TargetRing label="Fat" value={eaten.fat} target={settings?.fatTarget ?? null} testId="fat-bar" />
+      </div>
     </>
   );
 }
@@ -394,14 +406,14 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
     <>
       {meals === undefined && <div className="py-8 text-center text-sm text-muted">Loading…</div>}
       {meals && meals.length === 0 && <EmptyState>Nothing logged{isToday ? ' today' : ''}.</EmptyState>}
-      {/* Each meal as a heading (its name, when, its calories) over a card of its foods; a tap on
-          the heading opens the meal, a tap on a food opens that food without leaving the day. */}
+      {/* Each meal one card: a tap on its head opens the meal, a tap on a food opens that food without
+          leaving the day. */}
       {meals && meals.length > 0 && (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {meals.map((m) => (
-            <section key={m.meal.id}>
-              <div className="flex items-center gap-1">
-                <button type="button" onClick={() => nav(`/food/${m.meal.id}`)} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 text-left" data-testid="meal-row">
+            <Card framed key={m.meal.id} className="overflow-hidden">
+              <div className="flex items-center gap-1 pl-4 pr-1">
+                <button type="button" onClick={() => nav(`/food/${m.meal.id}`)} className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left" data-testid="meal-row">
                   <span className="min-w-0">
                     <span className="block break-words text-lg font-medium leading-tight">{m.meal.name}</span>
                     <MealSubtitle m={m} />
@@ -414,12 +426,12 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
                     <MacroLine m={m.macros} className="block text-[11px] text-dim" />
                   </span>
                 </button>
-                <IconButton label={`More for ${m.meal.name}`} onClick={() => onMenu(m)} className="-mr-2" data-testid={`meal-more-${m.meal.name}`}>
+                <IconButton label={`More for ${m.meal.name}`} onClick={() => onMenu(m)} data-testid={`meal-more-${m.meal.name}`}>
                   <MoreIcon />
                 </IconButton>
               </div>
               {m.items.length > 0 && (
-                <Card framed className="mt-2 divide-y divide-line/70">
+                <div className="divide-y divide-line/70 border-t border-line/70">
                   {m.items.map((item) => (
                     <button key={item.id} type="button" onClick={() => setEditing(item)} className="flex min-h-12 w-full items-center gap-3 px-4 text-left active:bg-fg/[0.04]" data-testid="meal-food">
                       <span className="min-w-0 flex-1 truncate text-[15px]">{item.name}</span>
@@ -430,9 +442,9 @@ function DayMeals({ date, isToday, onMenu }: { date: string; isToday: boolean; o
                       </span>
                     </button>
                   ))}
-                </Card>
+                </div>
               )}
-            </section>
+            </Card>
           ))}
         </div>
       )}
@@ -524,3 +536,15 @@ function RepeatSheet({ open, date, onClose }: { open: boolean; date: string; onC
     </Sheet>
   );
 }
+
+/** A round action beside Add food: a full tap target with a cream hairline rim. */
+const ROUND = 'h-14 w-14 text-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--c-fg)_22%,transparent)]';
+
+function RepeatIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 9a6 6 0 0 1 11-3l2 2M19 15a6 6 0 0 1-11 3l-2-2M18 4v4h-4M6 20v-4h4" />
+    </svg>
+  );
+}
+

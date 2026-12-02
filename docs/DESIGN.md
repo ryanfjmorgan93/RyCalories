@@ -181,6 +181,24 @@ accent; the dots between them stay for a screen reader.
   and the muscle filter as tiles, each with its count in the scope and a robot from it; the tile
   chosen is cream, as the chip was.
 
+**Food** (the same December, "arguably the ugliest part"):
+
+- **The fuel gauge** (Arcone's fuel volume; `FuelGauge`, the maths in `domain/fuelGauge.ts`): the
+  day's calories on a half dial in the silver studio, 0 to a quarter past the target, the target
+  marked in the accent, the stretch past it tinted as over, a dark needle at what was eaten (on the
+  stop past the end, where the words say how far over). Under it, eaten / target, then what is left
+  as the serif sentence. With no calorie target there is no dial, only the figure.
+- **The rings** (Arcone's bubbles; `TargetRing`): protein, carbs and fat, each filled to the share
+  eaten, in the warning colour once over; carbs and fat stay empty until they have a target.
+- **The actions**: Add food between Copy a meal and a photo of the plate (round, full tap targets),
+  then Add meal, Recipes and Copy yesterday as pills.
+- **Meals**: each one card, its head (name, when, calories) inside it over its foods. No total row:
+  each food's calories are rounded on their own, so a total under them could miss by one.
+- **Add food**: the four ways in as tiles (what to tap, what it reads, a quiet glyph), and the
+  meal's own foods that have a usual amount as cards (Arcone's coffee cards): what the portion
+  picked comes to (½, the usual, double, through `itemFromAmount`), and Add, which takes it back off
+  on a second tap as the list's + does. The full list stays under them.
+
 ## 4. Components
 
 - **`Card`**: open by default (`.plate`): no fill, no border, no radius. It is pulled out by the

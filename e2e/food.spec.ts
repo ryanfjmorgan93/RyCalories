@@ -141,6 +141,24 @@ test.describe('nutrition', () => {
     await context.setOffline(false);
   });
 
+  test('the day is a fuel gauge: the needle at what was eaten, the macros as rings, photo beside Add food', async ({ page }) => {
+    await saveSettings(page);
+    await page.goto('/food/new');
+    await page.getByTestId('meal-name').fill('Lunch');
+    await page.getByTestId('empty-add-food').click();
+    await addFood(page, { name: 'Pasta', portion: '1 bowl', kcal: 950, protein: 40, carbs: 120, fat: 30 });
+    await page.getByTestId('save-meal').click();
+    await page.waitForURL(/\/food\/[0-9a-f-]+$/);
+
+    await page.goto('/food');
+    // 950 of the 1,900 target is half of it; the dial runs to a quarter past the target, so 0.4 of the sweep.
+    await expect(page.getByTestId('fuel-gauge')).toHaveAttribute('data-needle', '0.400');
+    await expect(page.getByTestId('calories-bar')).toContainText('950 kcal / 1,900 kcal');
+    await expect(page.getByTestId('protein-bar')).toContainText('40 g');
+    await expect(page.getByTestId('photo-meal')).toBeVisible();
+    await expect(page.getByTestId('repeat-meal')).toBeVisible();
+  });
+
   test('going over the target says so rather than showing zero left', async ({ page }) => {
     await saveSettings(page);
 
@@ -154,6 +172,8 @@ test.describe('nutrition', () => {
 
     await page.goto('/food');
     await expect(page.getByTestId('remaining')).toHaveText('500 kcal over');
+    // On the gauge too: past the target's mark (0.8 of the sweep), never a full tank at the target.
+    await expect(page.getByTestId('fuel-gauge')).toHaveAttribute('data-needle', '1.000');
   });
 
   test('the home screen shows what has been eaten against the target', async ({ page }) => {

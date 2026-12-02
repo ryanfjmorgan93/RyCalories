@@ -87,6 +87,8 @@ The owner does not check on device. Correctness has to come from the code and th
   earns is the summary's moment, a chrome hexagon (`ChromeBadge` in `ui/GameMarks.tsx`). The
   Routines tab is capsules (days rested) and the picked routine's station card, a routine's lifts
   are cards with a sets stepper, and the library's muscle filter is tiles (docs/DESIGN.md §3a).
+  Food leads with the day's calories on a fuel gauge (`domain/fuelGauge.ts`, honest past the target),
+  the macros as rings, and Add food offers the meal's usual foods as cards with a ½ / 1 / 2 portion.
 - **The coach may speak first; nothing else lectures.** Since October 2026 (docs/adr/0002) the
   coach (Claude) speaks at defined moments (CONTEXT.md: Moment) like a good personal trainer:
   to the point, encouraging, the odd motivational line, now and then asking how the owner is

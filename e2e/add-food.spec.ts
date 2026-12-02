@@ -359,7 +359,37 @@ test.describe('add food', () => {
     await expect(page.getByTestId('add-food-other-foods').getByText('Recent')).toBeVisible();
   });
 
-  test('"Some" of an item is a count to step to: four eggs', async ({ page }) => {
+  test('a usual food is a card: half the usual amount in two taps, and Add again takes it back off', async ({ page }) => {
+    await routeOff(page);
+    await page.goto('/food');
+    await page.getByTestId('add-food-button').click();
+    await page.getByTestId('slot-breakfast').click();
+    await page.getByTestId('add-food-search').fill('egg');
+    await page.getByTestId('result-Eggs, chicken, whole, raw').click();
+    await page.getByTestId('amount-egg-2').click();
+    await expect(page.getByTestId('add-food-sheet')).toHaveCount(0);
+    await expect.poll(async () => (await rawItems(page)).length).toBe(1);
+
+    await page.getByTestId('add-food-button').click();
+    await page.getByTestId('slot-breakfast').click();
+    const card = page.getByTestId('usual-card-Eggs, chicken, whole, raw');
+    await expect(card).toContainText('2 eggs');
+    await card.getByRole('radio', { name: '½' }).click();
+    await expect(card).toContainText('1 egg');
+    const add = page.getByTestId('usual-add-Eggs, chicken, whole, raw');
+    await add.click();
+    await expect(add).toHaveText('Added');
+    await expect.poll(async () => (await rawItems(page)).length).toBe(2);
+    // Half of the two eggs logged before: one egg, half the weight.
+    const items = await rawItems(page);
+    expect(items.map((i) => i.nutrition.grams).sort((a, b) => a! - b!)).toEqual([50, 100]);
+    // Tapped again, it comes back off.
+    await add.click();
+    await expect.poll(async () => (await rawItems(page)).length).toBe(1);
+    await expect(add).toHaveText('Add');
+  });
+
+    test('"Some" of an item is a count to step to: four eggs', async ({ page }) => {
     await page.goto('/food');
     await page.getByTestId('add-food-button').click();
     await page.getByTestId('slot-breakfast').click();
