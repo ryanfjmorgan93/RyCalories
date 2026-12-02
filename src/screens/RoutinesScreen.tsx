@@ -31,15 +31,13 @@ export function RoutinesScreen() {
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [restoring, setRestoring] = useState<string | null>(null);
 
-  const rxCounts = useLiveQuery(async () => {
-    const all = await db.routineExercises.toArray();
-    const m = new Map<string, number>();
-    for (const rx of all) m.set(rx.routineId, (m.get(rx.routineId) ?? 0) + 1);
-    return m;
-  }, []);
-  const setCounts = useLiveQuery(async () => {
-    const m = new Map<string, number>();
-    for (const rx of await db.routineExercises.toArray()) m.set(rx.routineId, (m.get(rx.routineId) ?? 0) + rx.targetSets);
+  // Each routine's lifts and their sets, in one read.
+  const rxStats = useLiveQuery(async () => {
+    const m = new Map<string, { lifts: number; sets: number }>();
+    for (const rx of await db.routineExercises.toArray()) {
+      const s = m.get(rx.routineId) ?? { lifts: 0, sets: 0 };
+      m.set(rx.routineId, { lifts: s.lifts + 1, sets: s.sets + rx.targetSets });
+    }
     return m;
   }, []);
 
@@ -73,7 +71,7 @@ export function RoutinesScreen() {
   };
 
   const subtitleFor = (r: Routine) => {
-    const n = rxCounts?.get(r.id) ?? 0;
+    const n = rxStats?.get(r.id)?.lifts ?? 0;
     return `${n} ${n === 1 ? 'exercise' : 'exercises'}${r.targetMinutes ? ` · ${r.targetMinutes} min` : ''}${r.isLowerBody ? ' · lower' : ''}`;
   };
 
@@ -104,8 +102,8 @@ export function RoutinesScreen() {
               <RoutineStation
                 routine={picked}
                 rest={restOf.get(picked.id)}
-                sets={setCounts?.get(picked.id) ?? 0}
-                lifts={rxCounts?.get(picked.id) ?? 0}
+                sets={rxStats?.get(picked.id)?.sets ?? 0}
+                lifts={rxStats?.get(picked.id)?.lifts ?? 0}
                 active={!!active}
                 onMore={() => setMenuFor(picked)}
                 onEdit={() => nav(`/routines/${picked.id}`)}

@@ -62,7 +62,7 @@ export function ExercisesScreen() {
   );
   // The owner's own lifts done most lately, newest first.
   const recentIds = useLiveQuery(async () => [...new Set((await db.setLogs.orderBy('completedAt').reverse().limit(300).toArray()).map((l) => l.exerciseId))].slice(0, 8), []);
-  const recent = useMemo(() => (recentIds ?? []).flatMap((id) => rows.filter((r) => r.exercise?.id === id).slice(0, 1)), [recentIds, rows]);
+  const recent = useMemo(() => (recentIds ?? []).flatMap((id) => rows.find((r) => r.exercise?.id === id) ?? []), [recentIds, rows]);
   const list = useMemo(() => filterExerciseList(rows, { scope, muscle: filter, query: q }), [rows, scope, filter, q]);
   const { shown, more, loadMore, sentinelRef, pages } = usePaged(list.length, `${scope}|${filter}|${q}`, LIST_PAGE_SIZE, start?.pages);
   const visible = useMemo(() => list.slice(0, shown), [list, shown]);
