@@ -57,8 +57,8 @@ never installs anything, and ends with an `add for Iron: ...` line the owner tak
 security-scans the candidates and pushes the clean ones to this branch.
 
 Found by `/loadout`, scanned on the owner's PC and added at his request in December 2026 (all MIT):
-`capacitor-performance`, `safe-area-handling` and `capacitor-accessibility` (Cap-go/capacitor-skills
-at e82217b, licence `CAPGO-CAPACITOR-SKILLS-LICENSE`), `gamification` (firzus/agent-skills at
+`capacitor-performance`, `safe-area-handling`, `capacitor-accessibility` and `debugging-capacitor`
+(Cap-go/capacitor-skills at e82217b, licence `CAPGO-CAPACITOR-SKILLS-LICENSE`), `gamification` (firzus/agent-skills at
 26809a3, `FIRZUS-AGENT-SKILLS-LICENSE`) and `perf-web-optimization` (tech-leads-club/agent-skills at
 4d424cb, `TECH-LEADS-CLUB-AGENT-SKILLS-LICENSE`). Parts of the Capacitor ones describe Capacitor 8
 and 9 (the SystemBars plugin, UIScene); this app is on 7, so check the installed version before
