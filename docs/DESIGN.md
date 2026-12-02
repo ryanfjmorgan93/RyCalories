@@ -183,14 +183,15 @@ accent; the dots between them stay for a screen reader.
 
 **Food** (the same December, "arguably the ugliest part"):
 
-- **The fuel gauge**, the lit tachometer (the owner's pick of December 2026 over an enamel car
-  gauge and a fuel capsule; `FuelGauge`, the maths in `domain/fuelGauge.ts`): Arcone's fuel gauge at
-  night, full width on the stage. A black face in a chrome bezel, E to F with the target as F, the
-  stretch past it to a quarter over hatched in the warning colour, the eaten arc lit in the accent,
-  a cream needle turning about a chrome hub. Two pods on the base say eaten and target. The needle
-  and the arc glide to each reading on one ease-out curve and sweep up from E when the dial shows;
-  with reduced motion they jump. Under it, what is left as the serif sentence. With no calorie
-  target there is no dial, only the figure.
+- **The fuel gauge**, a watch's subdial (the owner's pick of December 2026: first the lit
+  tachometer, chosen over an enamel car gauge and a fuel capsule, then, as too big and cartoony,
+  made small and fine; `FuelGauge`, the maths in `domain/fuelGauge.ts`): a black half face about
+  14.5rem wide in a hairline chrome rim, fine ticks, small E and F with the target as F, the
+  stretch past it to a quarter over hatched in the warning colour, the eaten arc a thin lit line in
+  the accent, a slender cream needle. Eaten and target are a quiet line under it. The needle and
+  the arc glide to each reading on one ease-out curve and sweep up from E when the dial shows; with
+  reduced motion they jump. Then what is left as the serif sentence. With no calorie target there
+  is no dial, only the figure.
 - **The rings** (Arcone's bubbles; `TargetRing`): protein, carbs and fat, each filled to the share
   eaten, in the warning colour once over; carbs and fat stay empty until they have a target.
 - **The actions**: Add food between Copy a meal and a photo of the plate (round, full tap targets),

@@ -340,7 +340,7 @@ function DaySummary({ date, today }: { date: string; today: string }) {
         </HexPanel>
       )}
 
-      {/* The calories on the lit tachometer, its figures on its pods, then what is left. */}
+      {/* The calories on the subdial, its figures under it, then what is left. */}
       {view?.calories ? (
         <FuelGauge eaten={eaten.kcal} target={view.calories.kcal} />
       ) : (
