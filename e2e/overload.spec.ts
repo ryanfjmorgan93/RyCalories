@@ -96,7 +96,8 @@ test.describe('WP4 overlays', () => {
 
     // The stored weight didn't move: the routine editor still prescribes the original 110 kg.
     await page.goto('/routines');
-    await page.getByText('Lower (Hinge)', { exact: true }).click();
+    await page.getByTestId('routine-pick-Lower (Hinge)').click();
+    await page.getByTestId('routine-edit-Lower (Hinge)').click();
     await expect(page.getByTestId('rx-card-Romanian Deadlift (Barbell)')).toContainText('@ 110 kg');
   });
 
